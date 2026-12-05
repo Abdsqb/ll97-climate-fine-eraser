@@ -137,7 +137,8 @@ export function createExplorer({ engine, streamer }) {
     $('intro').innerHTML = `<div class="eyebrow">NYC Local Law 97</div><h1>See the 2030<br>climate fine.</h1>
       <p>Search an NYC address or click a building. We pull its LL84 energy filing, calculate its Local Law 97 fine at $268 per ton over the limit, and plan the upgrades that bring it to $0.</p>
       <ol class="steps"><li>Search an address, or click a building on the map.</li><li>See the fine today and from 2030.</li><li>Toggle upgrades and watch the building turn green.</li></ol>
-      <p class="notice">Covers buildings that file LL84 energy reports (mostly over 25,000 sq ft). Planning estimates from public data, not an engineering study.</p>`;
+      <p class="notice">Covers buildings that file LL84 energy reports (mostly over 25,000 sq ft). Planning estimates from public data, not an engineering study.</p>
+      <button id="intro-case" type="button" hidden></button>`;
   }
   const canvas = engine.renderer.domElement;
   const coarse = matchMedia('(pointer: coarse)').matches;
