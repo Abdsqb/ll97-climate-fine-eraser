@@ -1,0 +1,1622 @@
+{
+"tiles": {
+"1_-3": {
+"bytes": 684004,
+"walk_to_road_m2": 0.0,
+"ckey": "53d2ff7fd42b1b53",
+"road": 563,
+"walk": 2991,
+"walk_kinds": {
+"sidewalk": 62,
+"path": 10
+},
+"lawn": 0,
+"passes": 3,
+"cell_quads": 8,
+"kerb_m": 859.5,
+"area": {
+"roadbed": 56.9,
+"median_flat": 0.0,
+"parking": 2894.3,
+"median": 0.0,
+"sidewalk": 3199.2,
+"plaza": 0.0,
+"carriage": 0.0,
+"left_road": 31.8,
+"left_walk": 860.6,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 563,
+"sidewalk": 2373,
+"path": 618,
+"curb": 466
+}
+},
+"1_-4": {
+"bytes": 1044180,
+"walk_to_road_m2": 0.0,
+"ckey": "5b010a65a6e3dad6",
+"road": 477,
+"walk": 2352,
+"walk_kinds": {
+"sidewalk": 81,
+"path": 1
+},
+"lawn": 144,
+"passes": 2,
+"cell_quads": 18,
+"kerb_m": 597.1,
+"area": {
+"roadbed": 60.5,
+"median_flat": 0.0,
+"parking": 2048.7,
+"median": 0.0,
+"sidewalk": 2001.9,
+"plaza": 3179.7,
+"carriage": 0.0,
+"left_road": 0.5,
+"left_walk": 554.2,
+"left_grass": 43.9
+},
+"tris": {
+"asphalt": 477,
+"sidewalk": 2323,
+"path": 43,
+"grass": 144,
+"curb": 228
+}
+},
+"1_-5": {
+"bytes": 869788,
+"walk_to_road_m2": 0.0,
+"ckey": "72933e79c9de6bd7",
+"road": 620,
+"walk": 9119,
+"walk_kinds": {
+"sidewalk": 80,
+"brick": 1,
+"path": 1
+},
+"lawn": 0,
+"passes": 2,
+"cell_quads": 9,
+"kerb_m": 3037.7,
+"area": {
+"roadbed": 3154.5,
+"median_flat": 0.0,
+"parking": 3353.8,
+"median": 0.0,
+"sidewalk": 4510.5,
+"plaza": 1703.1,
+"carriage": 0.0,
+"left_road": 0.2,
+"left_walk": 3186.5,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 620,
+"sidewalk": 9086,
+"brick": 6,
+"path": 27,
+"curb": 976
+}
+},
+"1_-6": {
+"bytes": 1677308,
+"walk_to_road_m2": 0.0,
+"ckey": "c23acb203b3ab4bf",
+"road": 247,
+"walk": 801,
+"walk_kinds": {
+"path": 7,
+"sidewalk": 65,
+"brick": 3
+},
+"lawn": 5,
+"passes": 2,
+"cell_quads": 5,
+"kerb_m": 89.1,
+"area": {
+"roadbed": 3.2,
+"median_flat": 0.0,
+"parking": 0.0,
+"median": 36.2,
+"sidewalk": 1575.7,
+"plaza": 800.6,
+"carriage": 0.0,
+"left_road": 0.1,
+"left_walk": 0.4,
+"left_grass": 0.1
+},
+"tris": {
+"asphalt": 247,
+"path": 217,
+"sidewalk": 563,
+"brick": 21,
+"grass": 5,
+"curb": 30
+}
+},
+"1_-7": {
+"bytes": 2605820,
+"walk_to_road_m2": 0.6,
+"ckey": "29df4acddd828d0e",
+"road": 2269,
+"walk": 4379,
+"walk_kinds": {
+"sidewalk": 139
+},
+"lawn": 1200,
+"passes": 3,
+"cell_quads": 19,
+"kerb_m": 1075.5,
+"area": {
+"roadbed": 626.6,
+"median_flat": 0.0,
+"parking": 169.6,
+"median": 735.6,
+"sidewalk": 7027.5,
+"plaza": 99.1,
+"carriage": 0.6,
+"left_road": 2057.2,
+"left_walk": 740.3,
+"left_grass": 1385.7
+},
+"tris": {
+"asphalt": 2269,
+"sidewalk": 4379,
+"grass": 1200,
+"curb": 1040
+}
+},
+"1_-8": {
+"bytes": 2525736,
+"walk_to_road_m2": 68.5,
+"ckey": "0e3ca18717bf056f",
+"road": 3931,
+"walk": 6833,
+"walk_kinds": {
+"path": 18,
+"sidewalk": 167
+},
+"lawn": 3151,
+"passes": 3,
+"cell_quads": 17,
+"kerb_m": 2197.9,
+"area": {
+"roadbed": 1520.6,
+"median_flat": 73.3,
+"parking": 7488.8,
+"median": 210.5,
+"sidewalk": 809.0,
+"plaza": 1603.0,
+"carriage": 68.5,
+"left_road": 7781.3,
+"left_walk": 2443.3,
+"left_grass": 720.0
+},
+"tris": {
+"asphalt": 3931,
+"path": 171,
+"sidewalk": 6674,
+"grass": 3151,
+"curb": 2788
+}
+},
+"1_-9": {
+"bytes": 338552,
+"walk_to_road_m2": 0.0,
+"ckey": "91e13a0a05aaac8d",
+"road": 571,
+"walk": 322,
+"walk_kinds": {
+"sidewalk": 10
+},
+"lawn": 0,
+"passes": 3,
+"cell_quads": 0,
+"kerb_m": 145.5,
+"area": {
+"roadbed": 411.8,
+"median_flat": 0.0,
+"parking": 0.0,
+"median": 0.0,
+"sidewalk": 9.8,
+"plaza": 0.0,
+"carriage": 0.0,
+"left_road": 638.7,
+"left_walk": 261.9,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 571,
+"sidewalk": 322,
+"curb": 514
+}
+},
+"2_-3": {
+"bytes": 291696,
+"walk_to_road_m2": 0.0,
+"ckey": "2c6ae1e59c12e8e6",
+"road": 318,
+"walk": 204,
+"walk_kinds": {
+"sidewalk": 50
+},
+"lawn": 0,
+"passes": 2,
+"cell_quads": 8,
+"kerb_m": 18.5,
+"area": {
+"roadbed": 0.0,
+"median_flat": 0.0,
+"parking": 0.0,
+"median": 0.0,
+"sidewalk": 55.6,
+"plaza": 0.0,
+"carriage": 0.0,
+"left_road": 4.4,
+"left_walk": 31.4,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 318,
+"sidewalk": 204,
+"curb": 58
+}
+},
+"2_-4": {
+"bytes": 1018512,
+"walk_to_road_m2": 55.4,
+"ckey": "1481512b03c0dc65",
+"road": 720,
+"walk": 2795,
+"walk_kinds": {
+"sidewalk": 183
+},
+"lawn": 11,
+"passes": 2,
+"cell_quads": 31,
+"kerb_m": 510.7,
+"area": {
+"roadbed": 54.3,
+"median_flat": 0.0,
+"parking": 963.0,
+"median": 82.8,
+"sidewalk": 2675.1,
+"plaza": 421.4,
+"carriage": 55.4,
+"left_road": 1.2,
+"left_walk": 525.6,
+"left_grass": 0.2
+},
+"tris": {
+"asphalt": 720,
+"sidewalk": 2795,
+"grass": 11,
+"curb": 144
+}
+},
+"2_-5": {
+"bytes": 1026264,
+"walk_to_road_m2": 0.0,
+"ckey": "3a3fe293d658c39d",
+"road": 304,
+"walk": 3016,
+"walk_kinds": {
+"sidewalk": 98
+},
+"lawn": 0,
+"passes": 2,
+"cell_quads": 12,
+"kerb_m": 536.5,
+"area": {
+"roadbed": 1.7,
+"median_flat": 0.0,
+"parking": 1837.8,
+"median": 0.0,
+"sidewalk": 2212.2,
+"plaza": 880.1,
+"carriage": 0.0,
+"left_road": 0.1,
+"left_walk": 557.4,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 304,
+"sidewalk": 3020,
+"curb": 130
+}
+},
+"2_-6": {
+"bytes": 1551696,
+"walk_to_road_m2": 55.8,
+"ckey": "5d056e3584415225",
+"road": 665,
+"walk": 1405,
+"walk_kinds": {
+"sidewalk": 157,
+"brick": 4,
+"path": 3
+},
+"lawn": 0,
+"passes": 2,
+"cell_quads": 15,
+"kerb_m": 226.8,
+"area": {
+"roadbed": 425.4,
+"median_flat": 0.0,
+"parking": 0.0,
+"median": 11.7,
+"sidewalk": 2267.7,
+"plaza": 0.0,
+"carriage": 55.8,
+"left_road": 0.6,
+"left_walk": 1.0,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 665,
+"sidewalk": 1276,
+"brick": 46,
+"path": 83,
+"curb": 114
+}
+},
+"2_-7": {
+"bytes": 1157728,
+"walk_to_road_m2": 0.1,
+"ckey": "51e2a15c0c41b89d",
+"road": 908,
+"walk": 6996,
+"walk_kinds": {
+"sidewalk": 78,
+"path": 27
+},
+"lawn": 0,
+"passes": 3,
+"cell_quads": 6,
+"kerb_m": 3132.1,
+"area": {
+"roadbed": 52.1,
+"median_flat": 0.0,
+"parking": 10956.7,
+"median": 22.6,
+"sidewalk": 6850.0,
+"plaza": 799.0,
+"carriage": 0.1,
+"left_road": 14.6,
+"left_walk": 3019.2,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 908,
+"sidewalk": 3898,
+"path": 3098,
+"curb": 1324
+}
+},
+"2_-8": {
+"bytes": 792920,
+"walk_to_road_m2": 0.0,
+"ckey": "90e69053c13d4440",
+"road": 836,
+"walk": 6383,
+"walk_kinds": {
+"sidewalk": 131,
+"path": 10
+},
+"lawn": 0,
+"passes": 3,
+"cell_quads": 25,
+"kerb_m": 3596.1,
+"area": {
+"roadbed": 274.2,
+"median_flat": 0.0,
+"parking": 15426.0,
+"median": 22.0,
+"sidewalk": 5644.4,
+"plaza": 1320.9,
+"carriage": 0.0,
+"left_road": 0.5,
+"left_walk": 3623.2,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 836,
+"sidewalk": 5766,
+"path": 617,
+"curb": 716
+}
+},
+"2_-9": {
+"bytes": 1402960,
+"walk_to_road_m2": 3.9,
+"ckey": "74a62fc1295c79ab",
+"road": 7416,
+"walk": 8762,
+"walk_kinds": {
+"path": 6,
+"sidewalk": 122
+},
+"lawn": 3,
+"passes": 3,
+"cell_quads": 17,
+"kerb_m": 2139.2,
+"area": {
+"roadbed": 3114.3,
+"median_flat": 24.2,
+"parking": 4963.8,
+"median": 19.8,
+"sidewalk": 1091.3,
+"plaza": 0.0,
+"carriage": 3.9,
+"left_road": 5954.2,
+"left_walk": 2150.5,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 7416,
+"path": 2454,
+"sidewalk": 6336,
+"grass": 3,
+"curb": 3096
+}
+},
+"3_-3": {
+"bytes": 724208,
+"walk_to_road_m2": 0.1,
+"ckey": "b4b50429d28c6649",
+"road": 448,
+"walk": 1299,
+"walk_kinds": {
+"sidewalk": 46
+},
+"lawn": 54,
+"passes": 2,
+"cell_quads": 5,
+"kerb_m": 572.3,
+"area": {
+"roadbed": 3.8,
+"median_flat": 0.0,
+"parking": 1721.3,
+"median": 596.4,
+"sidewalk": 1421.9,
+"plaza": 879.5,
+"carriage": 0.1,
+"left_road": 15.0,
+"left_walk": 920.7,
+"left_grass": 472.9
+},
+"tris": {
+"asphalt": 448,
+"sidewalk": 1299,
+"grass": 54,
+"curb": 176
+}
+},
+"3_-4": {
+"bytes": 1087648,
+"walk_to_road_m2": 1.0,
+"ckey": "53536e89c112485b",
+"road": 1010,
+"walk": 6515,
+"walk_kinds": {
+"sidewalk": 108,
+"path": 4
+},
+"lawn": 496,
+"passes": 2,
+"cell_quads": 18,
+"kerb_m": 2275.9,
+"area": {
+"roadbed": 1448.4,
+"median_flat": 0.0,
+"parking": 6312.0,
+"median": 266.4,
+"sidewalk": 12759.5,
+"plaza": 529.9,
+"carriage": 1.0,
+"left_road": 0.7,
+"left_walk": 2489.8,
+"left_grass": 613.2
+},
+"tris": {
+"asphalt": 1010,
+"sidewalk": 6208,
+"path": 307,
+"grass": 496,
+"curb": 1132
+}
+},
+"3_-5": {
+"bytes": 1089228,
+"walk_to_road_m2": 0.0,
+"ckey": "2911169b6c673a7f",
+"road": 512,
+"walk": 5935,
+"walk_kinds": {
+"sidewalk": 129
+},
+"lawn": 5,
+"passes": 2,
+"cell_quads": 19,
+"kerb_m": 2030.9,
+"area": {
+"roadbed": 1502.5,
+"median_flat": 0.0,
+"parking": 2953.5,
+"median": 0.7,
+"sidewalk": 6217.3,
+"plaza": 1002.4,
+"carriage": 0.0,
+"left_road": 0.4,
+"left_walk": 2665.5,
+"left_grass": 0.1
+},
+"tris": {
+"asphalt": 512,
+"sidewalk": 5935,
+"grass": 5,
+"curb": 300
+}
+},
+"3_-6": {
+"bytes": 1445448,
+"walk_to_road_m2": 0.0,
+"ckey": "2e87c03967f77086",
+"road": 667,
+"walk": 2461,
+"walk_kinds": {
+"sidewalk": 158
+},
+"lawn": 3,
+"passes": 2,
+"cell_quads": 31,
+"kerb_m": 1198.5,
+"area": {
+"roadbed": 2.3,
+"median_flat": 0.0,
+"parking": 3292.4,
+"median": 0.3,
+"sidewalk": 2695.1,
+"plaza": 434.3,
+"carriage": 0.0,
+"left_road": 0.7,
+"left_walk": 808.0,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 667,
+"sidewalk": 2461,
+"grass": 3,
+"curb": 286
+}
+},
+"3_-7": {
+"bytes": 1064964,
+"walk_to_road_m2": 0.0,
+"ckey": "c8ee4c23660f8de5",
+"road": 750,
+"walk": 5250,
+"walk_kinds": {
+"sidewalk": 161,
+"path": 11
+},
+"lawn": 0,
+"passes": 3,
+"cell_quads": 29,
+"kerb_m": 1672.9,
+"area": {
+"roadbed": 68.7,
+"median_flat": 0.0,
+"parking": 4577.9,
+"median": 0.0,
+"sidewalk": 5643.1,
+"plaza": 1041.0,
+"carriage": 0.0,
+"left_road": 6.2,
+"left_walk": 1448.8,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 750,
+"sidewalk": 4413,
+"path": 837,
+"curb": 580
+}
+},
+"3_-8": {
+"bytes": 1441120,
+"walk_to_road_m2": 1.6,
+"ckey": "8d94e1e4fe4fcb09",
+"road": 1084,
+"walk": 6818,
+"walk_kinds": {
+"sidewalk": 131
+},
+"lawn": 0,
+"passes": 3,
+"cell_quads": 29,
+"kerb_m": 2599.2,
+"area": {
+"roadbed": 264.7,
+"median_flat": 0.0,
+"parking": 10920.0,
+"median": 0.0,
+"sidewalk": 5996.4,
+"plaza": 4406.8,
+"carriage": 1.6,
+"left_road": 0.6,
+"left_walk": 3406.7,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 1084,
+"sidewalk": 6818,
+"curb": 850
+}
+},
+"3_-9": {
+"bytes": 833280,
+"walk_to_road_m2": 0.0,
+"ckey": "058b277087e74119",
+"road": 610,
+"walk": 3189,
+"walk_kinds": {
+"sidewalk": 142
+},
+"lawn": 8,
+"passes": 2,
+"cell_quads": 36,
+"kerb_m": 808.5,
+"area": {
+"roadbed": 361.9,
+"median_flat": 0.0,
+"parking": 2259.8,
+"median": 33.9,
+"sidewalk": 4635.5,
+"plaza": 4815.1,
+"carriage": 0.0,
+"left_road": 0.6,
+"left_walk": 984.8,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 610,
+"sidewalk": 3189,
+"grass": 8,
+"curb": 134
+}
+},
+"4_-3": {
+"bytes": 945404,
+"walk_to_road_m2": 0.0,
+"ckey": "d93aabec73a2461a",
+"road": 744,
+"walk": 2443,
+"walk_kinds": {
+"sidewalk": 118,
+"path": 6
+},
+"lawn": 180,
+"passes": 2,
+"cell_quads": 22,
+"kerb_m": 1080.4,
+"area": {
+"roadbed": 1.7,
+"median_flat": 0.0,
+"parking": 3196.9,
+"median": 0.0,
+"sidewalk": 3696.6,
+"plaza": 237.1,
+"carriage": 0.0,
+"left_road": 1.7,
+"left_walk": 779.3,
+"left_grass": 51.0
+},
+"tris": {
+"asphalt": 744,
+"sidewalk": 2305,
+"path": 138,
+"grass": 180,
+"curb": 334
+}
+},
+"4_-4": {
+"bytes": 798660,
+"walk_to_road_m2": 0.0,
+"ckey": "6e5f662d4540f3ae",
+"road": 1128,
+"walk": 9499,
+"walk_kinds": {
+"sidewalk": 153,
+"path": 10
+},
+"lawn": 0,
+"passes": 3,
+"cell_quads": 14,
+"kerb_m": 4904.8,
+"area": {
+"roadbed": 903.1,
+"median_flat": 0.0,
+"parking": 15680.3,
+"median": 0.0,
+"sidewalk": 5684.3,
+"plaza": 504.9,
+"carriage": 0.0,
+"left_road": 0.5,
+"left_walk": 4986.9,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 1128,
+"sidewalk": 8322,
+"path": 1177,
+"curb": 1688
+}
+},
+"4_-5": {
+"bytes": 983660,
+"walk_to_road_m2": 29.4,
+"ckey": "3cc8aad9b8925d99",
+"road": 600,
+"walk": 2885,
+"walk_kinds": {
+"sidewalk": 112,
+"path": 6
+},
+"lawn": 0,
+"passes": 2,
+"cell_quads": 23,
+"kerb_m": 1268.4,
+"area": {
+"roadbed": 205.7,
+"median_flat": 0.0,
+"parking": 5046.8,
+"median": 0.0,
+"sidewalk": 2973.0,
+"plaza": 1165.3,
+"carriage": 29.4,
+"left_road": 10.8,
+"left_walk": 1055.7,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 600,
+"sidewalk": 2861,
+"path": 27,
+"curb": 286
+}
+},
+"4_-6": {
+"bytes": 1181752,
+"walk_to_road_m2": 0.0,
+"ckey": "c47a01973d0f4f2d",
+"road": 260,
+"walk": 2423,
+"walk_kinds": {
+"sidewalk": 58
+},
+"lawn": 0,
+"passes": 4,
+"cell_quads": 2,
+"kerb_m": 589.5,
+"area": {
+"roadbed": 25.2,
+"median_flat": 0.0,
+"parking": 1367.2,
+"median": 0.1,
+"sidewalk": 5801.7,
+"plaza": 34.0,
+"carriage": 0.0,
+"left_road": 0.4,
+"left_walk": 540.1,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 260,
+"sidewalk": 2423,
+"curb": 172
+}
+},
+"4_-7": {
+"bytes": 939264,
+"walk_to_road_m2": 0.0,
+"ckey": "b29b614199c1e1e4",
+"road": 691,
+"walk": 5045,
+"walk_kinds": {
+"sidewalk": 119,
+"path": 1
+},
+"lawn": 7,
+"passes": 3,
+"cell_quads": 10,
+"kerb_m": 1970.9,
+"area": {
+"roadbed": 290.6,
+"median_flat": 0.0,
+"parking": 5343.3,
+"median": 0.7,
+"sidewalk": 7841.7,
+"plaza": 0.0,
+"carriage": 0.0,
+"left_road": 0.6,
+"left_walk": 1683.4,
+"left_grass": 0.1
+},
+"tris": {
+"asphalt": 691,
+"sidewalk": 4990,
+"path": 55,
+"grass": 7,
+"curb": 938
+}
+},
+"4_-8": {
+"bytes": 989956,
+"walk_to_road_m2": 0.0,
+"ckey": "7e6fe10f6db93e34",
+"road": 1451,
+"walk": 9044,
+"walk_kinds": {
+"sidewalk": 226,
+"path": 2
+},
+"lawn": 5,
+"passes": 4,
+"cell_quads": 36,
+"kerb_m": 4581.0,
+"area": {
+"roadbed": 5849.7,
+"median_flat": 0.0,
+"parking": 7427.9,
+"median": 0.4,
+"sidewalk": 1747.8,
+"plaza": 0.0,
+"carriage": 0.0,
+"left_road": 16.6,
+"left_walk": 6322.4,
+"left_grass": 0.1
+},
+"tris": {
+"asphalt": 1451,
+"sidewalk": 8201,
+"path": 843,
+"grass": 5,
+"curb": 1278
+}
+},
+"4_-9": {
+"bytes": 1163832,
+"walk_to_road_m2": 0.1,
+"ckey": "b87898c3ecf9769a",
+"road": 579,
+"walk": 3297,
+"walk_kinds": {
+"sidewalk": 134
+},
+"lawn": 0,
+"passes": 2,
+"cell_quads": 27,
+"kerb_m": 1078.2,
+"area": {
+"roadbed": 2.3,
+"median_flat": 0.0,
+"parking": 3311.3,
+"median": 0.1,
+"sidewalk": 1878.4,
+"plaza": 0.0,
+"carriage": 0.1,
+"left_road": 0.6,
+"left_walk": 1557.4,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 579,
+"sidewalk": 3297,
+"curb": 378
+}
+},
+"5_-3": {
+"bytes": 1040628,
+"walk_to_road_m2": 24.4,
+"ckey": "8d67ff26309745ba",
+"road": 985,
+"walk": 5895,
+"walk_kinds": {
+"sidewalk": 197,
+"path": 4
+},
+"lawn": 0,
+"passes": 2,
+"cell_quads": 56,
+"kerb_m": 2055.1,
+"area": {
+"roadbed": 135.9,
+"median_flat": 0.0,
+"parking": 4599.6,
+"median": 0.0,
+"sidewalk": 3896.8,
+"plaza": 763.9,
+"carriage": 24.4,
+"left_road": 4.9,
+"left_walk": 2322.8,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 985,
+"sidewalk": 5313,
+"path": 588,
+"curb": 1130
+}
+},
+"5_-4": {
+"bytes": 1072632,
+"walk_to_road_m2": 0.0,
+"ckey": "f24bc5203dd40ee4",
+"road": 775,
+"walk": 3246,
+"walk_kinds": {
+"sidewalk": 160
+},
+"lawn": 808,
+"passes": 4,
+"cell_quads": 23,
+"kerb_m": 2028.4,
+"area": {
+"roadbed": 10.5,
+"median_flat": 0.0,
+"parking": 7125.1,
+"median": 2.7,
+"sidewalk": 1405.2,
+"plaza": 84.2,
+"carriage": 0.0,
+"left_road": 0.7,
+"left_walk": 2045.5,
+"left_grass": 779.9
+},
+"tris": {
+"asphalt": 775,
+"sidewalk": 3246,
+"grass": 808,
+"curb": 582
+}
+},
+"5_-5": {
+"bytes": 1089496,
+"walk_to_road_m2": 0.1,
+"ckey": "135bd54db03ba04c",
+"road": 1247,
+"walk": 7121,
+"walk_kinds": {
+"sidewalk": 124,
+"path": 1
+},
+"lawn": 1460,
+"passes": 3,
+"cell_quads": 15,
+"kerb_m": 5027.8,
+"area": {
+"roadbed": 123.9,
+"median_flat": 0.0,
+"parking": 20226.3,
+"median": 0.0,
+"sidewalk": 3675.0,
+"plaza": 1845.2,
+"carriage": 0.1,
+"left_road": 1.0,
+"left_walk": 4319.6,
+"left_grass": 390.9
+},
+"tris": {
+"asphalt": 1247,
+"sidewalk": 7122,
+"path": 13,
+"grass": 1460,
+"curb": 1418
+}
+},
+"5_-6": {
+"bytes": 881420,
+"walk_to_road_m2": 1.4,
+"ckey": "947abbdfab3576d8",
+"road": 2050,
+"walk": 7950,
+"walk_kinds": {
+"sidewalk": 184,
+"path": 11
+},
+"lawn": 223,
+"passes": 3,
+"cell_quads": 21,
+"kerb_m": 3953.8,
+"area": {
+"roadbed": 1480.2,
+"median_flat": 0.0,
+"parking": 8799.3,
+"median": 0.0,
+"sidewalk": 4084.2,
+"plaza": 1375.2,
+"carriage": 1.4,
+"left_road": 56.3,
+"left_walk": 3058.0,
+"left_grass": 739.5
+},
+"tris": {
+"asphalt": 2050,
+"sidewalk": 7819,
+"path": 131,
+"grass": 223,
+"curb": 1788
+}
+},
+"5_-7": {
+"bytes": 758696,
+"walk_to_road_m2": 43.8,
+"ckey": "a4d8e4e6bba45655",
+"road": 2225,
+"walk": 12171,
+"walk_kinds": {
+"sidewalk": 142,
+"path": 10
+},
+"lawn": 0,
+"passes": 3,
+"cell_quads": 27,
+"kerb_m": 7118.8,
+"area": {
+"roadbed": 3866.2,
+"median_flat": 168.3,
+"parking": 20635.0,
+"median": 2.8,
+"sidewalk": 12077.7,
+"plaza": 3491.9,
+"carriage": 43.8,
+"left_road": 196.3,
+"left_walk": 6275.5,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 2225,
+"sidewalk": 11632,
+"path": 543,
+"curb": 2872
+}
+},
+"5_-8": {
+"bytes": 855952,
+"walk_to_road_m2": 0.0,
+"ckey": "34455d7c1134a790",
+"road": 899,
+"walk": 7286,
+"walk_kinds": {
+"sidewalk": 180,
+"path": 4
+},
+"lawn": 0,
+"passes": 3,
+"cell_quads": 56,
+"kerb_m": 4699.7,
+"area": {
+"roadbed": 516.6,
+"median_flat": 0.0,
+"parking": 16555.7,
+"median": 0.6,
+"sidewalk": 10415.8,
+"plaza": 812.7,
+"carriage": 0.0,
+"left_road": 56.2,
+"left_walk": 4586.9,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 899,
+"sidewalk": 7254,
+"path": 32,
+"curb": 1324
+}
+},
+"5_-9": {
+"bytes": 742400,
+"walk_to_road_m2": 0.0,
+"ckey": "efac116ebf057dea",
+"road": 879,
+"walk": 6772,
+"walk_kinds": {
+"sidewalk": 61,
+"path": 3
+},
+"lawn": 2,
+"passes": 3,
+"cell_quads": 9,
+"kerb_m": 5167.9,
+"area": {
+"roadbed": 4407.6,
+"median_flat": 0.0,
+"parking": 14930.2,
+"median": 0.4,
+"sidewalk": 5756.9,
+"plaza": 8363.9,
+"carriage": 0.0,
+"left_road": 438.2,
+"left_walk": 3174.4,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 879,
+"sidewalk": 6742,
+"path": 30,
+"grass": 2,
+"curb": 1172
+}
+},
+"6_-3": {
+"bytes": 822240,
+"walk_to_road_m2": 18.1,
+"ckey": "167c29f34c1214fc",
+"road": 2641,
+"walk": 5746,
+"walk_kinds": {
+"sidewalk": 56,
+"path": 8
+},
+"lawn": 34,
+"passes": 3,
+"cell_quads": 7,
+"kerb_m": 1370.6,
+"area": {
+"roadbed": 1266.4,
+"median_flat": 19.6,
+"parking": 627.6,
+"median": 56.9,
+"sidewalk": 1904.3,
+"plaza": 0.0,
+"carriage": 18.1,
+"left_road": 1448.2,
+"left_walk": 3168.7,
+"left_grass": 1.8
+},
+"tris": {
+"asphalt": 2641,
+"sidewalk": 5542,
+"path": 212,
+"grass": 34,
+"curb": 2056
+}
+},
+"6_-4": {
+"bytes": 1248140,
+"walk_to_road_m2": 26.1,
+"ckey": "a140b306ec0e0ed8",
+"road": 3023,
+"walk": 11966,
+"walk_kinds": {
+"sidewalk": 185,
+"path": 27
+},
+"lawn": 3593,
+"passes": 3,
+"cell_quads": 16,
+"kerb_m": 5428.8,
+"area": {
+"roadbed": 5071.4,
+"median_flat": 83.7,
+"parking": 10355.0,
+"median": 6.0,
+"sidewalk": 12304.3,
+"plaza": 0.0,
+"carriage": 26.1,
+"left_road": 21.2,
+"left_walk": 6489.8,
+"left_grass": 3727.5
+},
+"tris": {
+"asphalt": 3023,
+"sidewalk": 7641,
+"path": 4331,
+"grass": 3593,
+"curb": 1644
+}
+},
+"6_-5": {
+"bytes": 1256740,
+"walk_to_road_m2": 29.2,
+"ckey": "5575299811817cb4",
+"road": 4003,
+"walk": 10923,
+"walk_kinds": {
+"path": 29,
+"sidewalk": 148
+},
+"lawn": 2220,
+"passes": 3,
+"cell_quads": 9,
+"kerb_m": 6255.1,
+"area": {
+"roadbed": 18292.0,
+"median_flat": 108.7,
+"parking": 12499.8,
+"median": 735.6,
+"sidewalk": 2305.6,
+"plaza": 0.0,
+"carriage": 29.2,
+"left_road": 101.4,
+"left_walk": 5843.9,
+"left_grass": 2106.4
+},
+"tris": {
+"asphalt": 4003,
+"path": 307,
+"sidewalk": 10616,
+"grass": 2225,
+"curb": 2356
+}
+},
+"6_-6": {
+"bytes": 1026400,
+"walk_to_road_m2": 55.9,
+"ckey": "f69bf475c5018089",
+"road": 2464,
+"walk": 8891,
+"walk_kinds": {
+"path": 12,
+"sidewalk": 90
+},
+"lawn": 261,
+"passes": 3,
+"cell_quads": 28,
+"kerb_m": 5240.3,
+"area": {
+"roadbed": 9376.0,
+"median_flat": 183.5,
+"parking": 13545.1,
+"median": 0.0,
+"sidewalk": 1436.0,
+"plaza": 224.7,
+"carriage": 55.9,
+"left_road": 546.3,
+"left_walk": 4278.3,
+"left_grass": 629.8
+},
+"tris": {
+"asphalt": 2464,
+"path": 259,
+"sidewalk": 8670,
+"grass": 261,
+"curb": 1254
+}
+},
+"6_-7": {
+"bytes": 2059808,
+"walk_to_road_m2": 45.5,
+"ckey": "a97d610e69e1a712",
+"road": 10168,
+"walk": 11922,
+"walk_kinds": {
+"sidewalk": 166,
+"path": 11
+},
+"lawn": 487,
+"passes": 3,
+"cell_quads": 12,
+"kerb_m": 8760.7,
+"area": {
+"roadbed": 8535.3,
+"median_flat": 88.4,
+"parking": 17060.4,
+"median": 47.9,
+"sidewalk": 1460.5,
+"plaza": 658.0,
+"carriage": 45.5,
+"left_road": 3607.4,
+"left_walk": 6605.8,
+"left_grass": 917.0
+},
+"tris": {
+"asphalt": 10168,
+"sidewalk": 11776,
+"path": 154,
+"grass": 487,
+"curb": 6830
+}
+},
+"6_-8": {
+"bytes": 983768,
+"walk_to_road_m2": 0.7,
+"ckey": "86720f0a20f253ee",
+"road": 3437,
+"walk": 3532,
+"walk_kinds": {
+"sidewalk": 104,
+"path": 3
+},
+"lawn": 700,
+"passes": 3,
+"cell_quads": 19,
+"kerb_m": 5933.2,
+"area": {
+"roadbed": 4726.4,
+"median_flat": 0.0,
+"parking": 17036.6,
+"median": 22.3,
+"sidewalk": 3606.9,
+"plaza": 113.1,
+"carriage": 0.7,
+"left_road": 5364.1,
+"left_walk": 4257.2,
+"left_grass": 1041.4
+},
+"tris": {
+"asphalt": 3437,
+"sidewalk": 3404,
+"path": 166,
+"grass": 700,
+"curb": 2746
+}
+},
+"6_-9": {
+"bytes": 1167352,
+"walk_to_road_m2": 0.1,
+"ckey": "adf898e7e0dcad27",
+"road": 1590,
+"walk": 3079,
+"walk_kinds": {
+"sidewalk": 98
+},
+"lawn": 115,
+"passes": 3,
+"cell_quads": 14,
+"kerb_m": 2617.9,
+"area": {
+"roadbed": 2806.3,
+"median_flat": 0.0,
+"parking": 12666.6,
+"median": 0.0,
+"sidewalk": 861.9,
+"plaza": 1451.2,
+"carriage": 0.1,
+"left_road": 1378.1,
+"left_walk": 4408.6,
+"left_grass": 85.9
+},
+"tris": {
+"asphalt": 1590,
+"sidewalk": 3094,
+"grass": 115,
+"curb": 758
+}
+},
+"7_-3": {
+"bytes": 1196428,
+"walk_to_road_m2": 0.0,
+"ckey": "702a3decb3356bbd",
+"road": 8313,
+"walk": 6166,
+"walk_kinds": {
+"sidewalk": 5,
+"path": 3
+},
+"lawn": 0,
+"passes": 3,
+"cell_quads": 0,
+"kerb_m": 1352.6,
+"area": {
+"roadbed": 0.0,
+"median_flat": 0.0,
+"parking": 0.0,
+"median": 0.0,
+"sidewalk": 0.0,
+"plaza": 0.0,
+"carriage": 0.0,
+"left_road": 12068.8,
+"left_walk": 1489.7,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 8313,
+"sidewalk": 80,
+"path": 6086,
+"curb": 4668
+}
+},
+"7_-4": {
+"bytes": 2024404,
+"walk_to_road_m2": 3.0,
+"ckey": "8739bf809906a469",
+"road": 9784,
+"walk": 12157,
+"walk_kinds": {
+"sidewalk": 57,
+"path": 6
+},
+"lawn": 0,
+"passes": 4,
+"cell_quads": 10,
+"kerb_m": 2882.2,
+"area": {
+"roadbed": 2564.5,
+"median_flat": 0.0,
+"parking": 2487.9,
+"median": 2.9,
+"sidewalk": 389.3,
+"plaza": 0.0,
+"carriage": 3.0,
+"left_road": 11596.4,
+"left_walk": 2531.5,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 9784,
+"sidewalk": 5337,
+"path": 6841,
+"curb": 8824
+}
+},
+"7_-5": {
+"bytes": 517364,
+"walk_to_road_m2": 0.0,
+"ckey": "0b6cdb54a04a621e",
+"road": 8666,
+"walk": 20852,
+"walk_kinds": {
+"sidewalk": 79
+},
+"lawn": 0,
+"passes": 3,
+"cell_quads": 9,
+"kerb_m": 5826.6,
+"area": {
+"roadbed": 14034.9,
+"median_flat": 7.3,
+"parking": 14588.9,
+"median": 0.0,
+"sidewalk": 608.4,
+"plaza": 0.0,
+"carriage": 0.0,
+"left_road": 4337.6,
+"left_walk": 7129.2,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 8666,
+"sidewalk": 20860,
+"curb": 10906
+}
+},
+"7_-6": {
+"bytes": 865156,
+"walk_to_road_m2": 0.6,
+"ckey": "7cdb24d400bfcc43",
+"road": 7987,
+"walk": 17580,
+"walk_kinds": {
+"sidewalk": 91,
+"path": 16
+},
+"lawn": 31,
+"passes": 3,
+"cell_quads": 8,
+"kerb_m": 5388.1,
+"area": {
+"roadbed": 9599.8,
+"median_flat": 0.0,
+"parking": 12682.3,
+"median": 0.0,
+"sidewalk": 4708.9,
+"plaza": 285.8,
+"carriage": 0.6,
+"left_road": 5215.4,
+"left_walk": 5443.7,
+"left_grass": 383.4
+},
+"tris": {
+"asphalt": 7987,
+"sidewalk": 15446,
+"path": 2134,
+"grass": 31,
+"curb": 5056
+}
+},
+"7_-7": {
+"bytes": 844016,
+"walk_to_road_m2": 0.3,
+"ckey": "6c111c0e2063205f",
+"road": 701,
+"walk": 1711,
+"walk_kinds": {
+"sidewalk": 102,
+"path": 2
+},
+"lawn": 336,
+"passes": 3,
+"cell_quads": 17,
+"kerb_m": 1300.2,
+"area": {
+"roadbed": 10.2,
+"median_flat": 0.0,
+"parking": 6336.4,
+"median": 81.4,
+"sidewalk": 1614.2,
+"plaza": 907.9,
+"carriage": 0.3,
+"left_road": 38.9,
+"left_walk": 1424.3,
+"left_grass": 89.0
+},
+"tris": {
+"asphalt": 701,
+"sidewalk": 1685,
+"path": 26,
+"grass": 336,
+"curb": 396
+}
+},
+"7_-8": {
+"bytes": 945436,
+"walk_to_road_m2": 0.6,
+"ckey": "c57b976dd8a6f87a",
+"road": 755,
+"walk": 3462,
+"walk_kinds": {
+"sidewalk": 80
+},
+"lawn": 0,
+"passes": 4,
+"cell_quads": 7,
+"kerb_m": 2719.6,
+"area": {
+"roadbed": 436.8,
+"median_flat": 0.0,
+"parking": 10129.9,
+"median": 58.6,
+"sidewalk": 452.3,
+"plaza": 2107.5,
+"carriage": 0.6,
+"left_road": 1.7,
+"left_walk": 3230.1,
+"left_grass": 0.0
+},
+"tris": {
+"asphalt": 755,
+"sidewalk": 3462,
+"curb": 942
+}
+},
+"7_-9": {
+"bytes": 1708284,
+"walk_to_road_m2": 0.0,
+"ckey": "822f23d7bb73f52a",
+"road": 859,
+"walk": 639,
+"walk_kinds": {
+"sidewalk": 107
+},
+"lawn": 184,
+"passes": 2,
+"cell_quads": 12,
+"kerb_m": 671.4,
+"area": {
+"roadbed": 2.3,
+"median_flat": 0.3,
+"parking": 1276.2,
+"median": 44.8,
+"sidewalk": 489.3,
+"plaza": 0.0,
+"carriage": 0.0,
+"left_road": 40.4,
+"left_walk": 1013.7,
+"left_grass": 170.4
+},
+"tris": {
+"asphalt": 859,
+"sidewalk": 639,
+"grass": 184,
+"curb": 288
+}
+}
+},
+"source": "NYC Planimetric Database (data.cityofnewyork.us 52n9-sdep, i36f-5ih7, ees7-4ufv, 7cgt-uhhz, ue2e-9jm2), fetched 2026-10-05"
+}

@@ -1,0 +1,1 @@
+--8<-- "client/README.md"

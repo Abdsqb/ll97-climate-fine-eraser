@@ -65,3 +65,13 @@ If time runs short, ship the core plus the water score only.
 2. **1 hour**: address search → building card → fines → one AI call returning the plan as JSON.
 3. **45 min**: upgrade toggles and the animated fine counter.
 4. **Last 30 min**: stop coding and rehearse the 3-minute pitch.
+
+## Starting codebase
+
+This repo starts from an interactive NYC building explorer built on [Valdrada](https://github.com/mkturkcan/valdrada) v0.7.1, a city-scale digital twin of New York City by Mehmet Kerem Turkcan (MIT license).
+
+- [EXPLORER.md](EXPLORER.md): setup and controls for the building explorer.
+- [VALDRADA.md](VALDRADA.md): the Valdrada overview, data sources and links.
+- [LICENSE](LICENSE), [LICENSING.md](LICENSING.md) and [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md): licenses and credits for the code, data, fonts and models.
+
+Quick start: `npm ci`, `npm --prefix client ci`, then `npm run dev`.

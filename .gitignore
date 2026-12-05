@@ -1,12 +1,77 @@
+# Derived artefacts are not committed: they are reproducible from the pipeline (BUILDING.md) or downloadable from the
+# Hugging Face dataset. Raw downloads and third-party reference imagery are never committed.
+
+# ---------------------------------------------------------------- toolchain
 node_modules/
-.next/
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+.cache/
+.vite/
+.vercel/
+*.tsbuildinfo
+
+# ---------------------------------------------------------------- build output
 dist/
-build/
+dist-*/
+release/
+PythonAPI/build/
+PythonAPI/dist/
+server/.stage/
+
+# ---------------------------------------------------------------- binary banks (BUILDING.md: download, or compile tiles)
+# distributed through the Hugging Face dataset mehmetkeremturkcan/valdrada (Content/)
+client/public/tiles/
+client/public/tiles
+client/public/tiles_*/
+client/public/tiles_*
+client/public/models/
+client/public/textures/
+# The measured ground of the five boroughs (?terrain=p1, ?hhp=1): the page data, in the dataset's Content/data/
+client/public/data/terrain_p1/
+client/public/data/terrain_p1a/
+client/public/data/terrain_grade/
+client/public/data/veg_p1/
+client/public/data/hhp_p2/
+
+# ---------------------------------------------------------------- raw source data (npm run fetch)
+client/data/
+client/raw_data/
+
+# ---------------------------------------------------------------- reference imagery (not redistributable)
+refs/
+ref_*.png
+
+# ---------------------------------------------------------------- renders, logs, local state
+shots/
+screenshots/
+client/shots/
+_out/
+*.log
+*.mp4
+*.mov
+*.zip
+*.7z
+*.tar.gz
+tools/gpu.lock
+gpu.queue/
+tools/gpu*.lock
+tools/gpu*.queue/
 .env
 .env.*
-!.env.example
-__pycache__/
-.venv/
 .DS_Store
 Thumbs.db
-*.log
+desktop.ini
+
+# ---------------------------------------------------------------- figure sources (tools/figures: renders and maps)
+docs/assets/figures/raw/
+docs/assets/figures/maps/
+tools/figures/.*.html
+site/
+
+# Local explorer browser-verification artifacts
+.playwright-cli/
+output/
+.vercel
+.env*
