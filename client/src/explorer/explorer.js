@@ -148,7 +148,7 @@ export function createExplorer({ engine, streamer }) {
   // The LL97 app reuses this 3D city with its own branding and only the climate-fine panel.
   const ll97App = document.body.classList.contains('ll97-app');
   if (ll97App) {
-    root.querySelector('.brand').innerHTML = 'NYC Climate Fine <span>Eraser</span>';
+    root.querySelector('.brand').innerHTML = 'Compl<span>.ai</span>';
     root.querySelector('.brand-note').textContent = 'SEE THE 2030 FINE. ERASE IT.';
     $('intro').innerHTML = `<div class="eyebrow">NYC Local Law 97</div><h1>See the 2030<br>climate fine.</h1>
       <p>Search an NYC address or click a building. We pull its LL84 energy filing, calculate its Local Law 97 fine at $268 per ton over the limit, and plan the upgrades that bring it to $0.</p>

@@ -46,12 +46,12 @@ if (explorer) {
   hint.className = 'boot-hint'; hint.textContent = 'Simple building shapes. Nearby tiles only.';
   document.querySelector('#loading').append(hint);
 }
-// NYC Climate Fine Eraser is the default app on this 3D city; /?app=safe opens the original building-records explorer.
+// Compl.ai is the default app on this 3D city; /?app=safe opens the original building-records explorer.
 const climateApp = explorer && url.searchParams.get('app') !== 'safe';
 if (climateApp) {
   document.body.classList.add('ll97-app');
-  document.title = 'NYC Climate Fine Eraser';
-  document.querySelector('#loading h1').textContent = 'NYC Climate Fine Eraser';
+  document.title = 'Compl.ai';
+  document.querySelector('#loading h1').textContent = 'Compl.ai';
   document.querySelector('#loading p').textContent = 'Opening the 3D city…';
 }
 function fail(message, retry = true) {
