@@ -47,7 +47,7 @@ async function askModel(model, building, apiKey, fetchImpl) {
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model, store: false, max_output_tokens: 3000,
-      instructions: 'You are an NYC building decarbonization advisor. Choose upgrades ONLY from upgrade_options to bring the 2030 Local Law 97 fine to $0 at the lowest sensible cost. Never invent numbers; the app computes costs and savings. Reply with a JSON object only, no other text: {"selected": [ids in recommended order], "reasons": {"id": "one sentence on why it fits THIS building"}, "summary": "two short sentences"}.',
+      instructions: INSTRUCTIONS,
       input: 'Building data as JSON. Return the plan as JSON.\n' + JSON.stringify(profile(building)),
     }),
   });
@@ -59,9 +59,43 @@ async function askModel(model, building, apiKey, fetchImpl) {
   return { ok: true, out: JSON.parse(json[0]) };
 }
 
-/** The model picks upgrade ids and explains them; every number is computed by ll97.js. */
-export async function planUpgrades(building, { apiKey = process.env.OPENAI_API_KEY, model = process.env.OPENAI_MODEL || 'gpt-6-astra', fetchImpl = fetch } = {}) {
-  if (!apiKey?.trim()) return rulePlan(building);
+const INSTRUCTIONS = 'You are an NYC building decarbonization advisor. Choose upgrades ONLY from upgrade_options to bring the 2030 Local Law 97 fine to $0 at the lowest sensible cost. Never invent numbers; the app computes costs and savings. Reply with a JSON object only, no other text: {"selected": [ids in recommended order], "reasons": {"id": "one sentence on why it fits THIS building"}, "summary": "two short sentences"}.';
+const GEMINI = 'https://generativelanguage.googleapis.com/v1beta';
+let geminiModel = null;
+
+// Gemini fallback: picks a "flash" model this key can use (or GEMINI_MODEL), then asks for the same JSON.
+async function askGemini(building, { apiKey, model, fetchImpl }) {
+  const headers = { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' };
+  let use = model || geminiModel;
+  if (!use) {
+    const response = await fetchImpl(`${GEMINI}/models?pageSize=200`, { headers, signal: AbortSignal.timeout(15000) });
+    if (!response.ok) throw new Error(`Gemini ${response.status}: ${await openaiError(response)}`);
+    const names = ((await response.json()).models || [])
+      .filter(m => (m.supportedGenerationMethods || []).includes('generateContent') && /gemini/.test(m.name) && !/(image|tts|audio|live|embedding|vision|thinking|exp|preview)/.test(m.name))
+      .map(m => m.name.replace(/^models\//, ''));
+    const rank = n => (/flash-lite/.test(n) ? 1 : /flash/.test(n) ? 0 : 2);
+    names.sort((a, b) => rank(a) - rank(b) || b.localeCompare(a, undefined, { numeric: true }));
+    use = names[0];
+    if (!use) throw new Error('Gemini: no usable model for this key');
+  }
+  const response = await fetchImpl(`${GEMINI}/models/${encodeURIComponent(use)}:generateContent`, {
+    method: 'POST', headers, signal: AbortSignal.timeout(60000),
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
+      contents: [{ role: 'user', parts: [{ text: 'Building data as JSON. Return the plan as JSON.\n' + JSON.stringify(profile(building)) }] }],
+      generationConfig: { temperature: 0.3, responseMimeType: 'application/json' },
+    }),
+  });
+  if (!response.ok) throw new Error(`Gemini ${response.status}: ${String(await openaiError(response)).slice(0, 160)}`);
+  const body = await response.json();
+  const text = (body.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+  const json = text.match(/\{[\s\S]*\}/);
+  if (!json) throw new Error('Gemini returned no JSON');
+  geminiModel = use;
+  return { out: JSON.parse(json[0]), model: use };
+}
+
+async function askOpenAI(building, { apiKey, model, fetchImpl }) {
   let use = workingModel || model;
   const tried = new Set([use]);
   let result = await askModel(use, building, apiKey, fetchImpl);
@@ -69,15 +103,36 @@ export async function planUpgrades(building, { apiKey = process.env.OPENAI_API_K
     const next = await fallbackModel(apiKey, fetchImpl, tried);
     if (next) { use = next; result = await askModel(use, building, apiKey, fetchImpl); }
   }
-  if (!result.ok) throw Object.assign(new Error(`OpenAI ${result.status}: ${String(result.message).slice(0, 160)}`), { status: 502 });
+  if (!result.ok) throw new Error(`OpenAI ${result.status}: ${String(result.message).slice(0, 160)}`);
   workingModel = use;
-  const out = result.out;
+  return { out: result.out, model: use };
+}
+
+function toPlan(building, { out, model }, provider) {
   const valid = new Set(UPGRADES.map(u => u.id));
-  const selected = (Array.isArray(out.selected) ? out.selected : []).filter(id => valid.has(id));
-  if (!selected.length) return rulePlan(building);
+  const selected = (Array.isArray(out?.selected) ? out.selected : []).filter(id => valid.has(id));
+  if (!selected.length) return null;
   const reasons = {};
   for (const id of selected) if (typeof out.reasons?.[id] === 'string') reasons[id] = out.reasons[id].slice(0, 300);
-  return { source: 'ai', model: use, selected, reasons, summary: String(out.summary || '').slice(0, 600) };
+  return { source: 'ai', provider, model, selected, reasons, summary: String(out.summary || '').slice(0, 600) };
+}
+
+/** The model picks upgrade ids and explains them; every number is computed by ll97.js. OpenAI first, Gemini as fallback. */
+export async function planUpgrades(building, {
+  apiKey = process.env.OPENAI_API_KEY, model = process.env.OPENAI_MODEL || 'gpt-6-astra',
+  geminiKey = process.env.GEMINI_API_KEY, geminiModelName = process.env.GEMINI_MODEL, fetchImpl = fetch,
+} = {}) {
+  const errors = [];
+  if (apiKey?.trim()) {
+    try { const plan = toPlan(building, await askOpenAI(building, { apiKey, model, fetchImpl }), 'openai'); if (plan) return plan; }
+    catch (reason) { errors.push(reason.message); }
+  }
+  if (geminiKey?.trim()) {
+    try { const plan = toPlan(building, await askGemini(building, { apiKey: geminiKey, model: geminiModelName, fetchImpl }), 'gemini'); if (plan) return plan; }
+    catch (reason) { errors.push(reason.message); }
+  }
+  if (errors.length) throw Object.assign(new Error(errors.join(' · ')), { status: 502 });
+  return rulePlan(building);
 }
 
 function validBuilding(b) {
