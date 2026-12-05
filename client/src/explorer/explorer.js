@@ -124,6 +124,7 @@ const template = `
   <div class="attribution"><span id="controls-guide">Drag to orbit · Right-drag to pan · Scroll to zoom · Esc to clear<br></span><a href="https://github.com/mkturkcan/valdrada" target="_blank" rel="noopener noreferrer">Valdrada</a> · NYC Open Data · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a><br><a href="/explorer-credits.html" target="_blank" rel="noopener noreferrer">Data & asset credits</a> · <a href="/?mode=simulation">Original simulator</a></div>
   </div>
   <button id="case-pin" aria-label="Open 1321 Flatbush Avenue flagged profile">D · Red flag · 1321 Flatbush Ave</button>
+  <div id="fine-tag" class="fine-tag" aria-hidden="true" hidden><b class="fine-tag-value"></b><small class="fine-tag-label"></small></div>
 `;
 
 export function createExplorer({ engine, streamer }) {
@@ -197,7 +198,17 @@ export function createExplorer({ engine, streamer }) {
     } });
   // LL97: red = full 2030 fine, green = erased; the selected 3D building recolours as upgrades are toggled.
   const fineRed = new THREE.Color(0xff395a), fineGreen = new THREE.Color(0x3ddc84);
-  const ll97 = createLl97Panel({ container: $('ll97-profile'), onTone: tone => {
+  let fineTag = null;   // { shown, erased, before } from the LL97 panel, drawn above the selected building
+  const ll97 = createLl97Panel({ container: $('ll97-profile'), onValue: value => {
+    fineTag = value;
+    const tag = $('fine-tag');
+    if (!value) { tag.hidden = true; return; }
+    tag.classList.toggle('erased', value.erased);
+    tag.querySelector('.fine-tag-value').textContent = value.erased ? 'FINE ERASED' : `$${Math.round(value.shown).toLocaleString('en-US')} / yr`;
+    tag.querySelector('.fine-tag-label').textContent = value.erased ? `was $${Math.round(value.before).toLocaleString('en-US')} / yr` : value.before > 0 ? 'LL97 fine from 2030' : 'Under the 2030 limit';
+    tag.classList.toggle('clear', !value.erased && value.before === 0);
+    engine.invalidate?.();
+  }, onTone: tone => {
     if (tone == null) { selectionMaterial.color.set(ratingColor); selectionMaterial.opacity = .32; engine.invalidate?.(); return; }
     selectionMaterial.color.copy(fineGreen).lerp(fineRed, Math.min(1, Math.max(0, tone)));
     selectionMaterial.opacity = .55; engine.invalidate?.();
@@ -602,6 +613,14 @@ export function createExplorer({ engine, streamer }) {
       // Sparse borough tiles do not need >4 nonempty tiles or 90 frames to dismiss the upstream loading screen.
       if ((picker.count > 0 && !engine.holdDraw) || failures > 0) { const loadingEl = document.getElementById('loading'); loadingEl.style.display = 'none'; loadingEl.style.opacity = '0'; }
     }
+    // Fine tag: pinned above the selected building's roof, hidden when off screen or behind the camera.
+    const tag = $('fine-tag');
+    if (fineTag && selected) {
+      const top = new THREE.Vector3(selected.x, (selected.baseY ?? 0) + selected.height + 6, selected.z).project(camera);
+      const visible = top.z < 1 && Math.abs(top.x) < 1.1 && Math.abs(top.y) < 1.1;
+      tag.hidden = !visible;
+      if (visible) { tag.style.left = `${(top.x + 1) * innerWidth / 2}px`; tag.style.top = `${(1 - top.y) * innerHeight / 2}px`; }
+    } else tag.hidden = true;
     // While flying, stream the destination's tiles so the city is there on arrival.
     if (flight) return { x: flight.toT.x, y: camera.position.y, z: flight.toT.z };
     return { x: controls.target.x, y: camera.position.y, z: controls.target.z };

@@ -39,14 +39,14 @@ const num = (value, digits = 0) => value == null ? '—' : Number(value).toLocal
  * LL97 climate-fine panel for the selected building.
  * onTone(t) recolours the 3D selection: t = 1 full fine (red) … 0 erased (green); null = no LL97 data.
  */
-export function createLl97Panel({ container, onTone = () => {} }) {
+export function createLl97Panel({ container, onTone = () => {}, onValue = () => {} }) {
   let building = null, plan = null, selected = new Set(), controller = null, shown = 0, frame = 0, key = null;
   const set = html => { container.innerHTML = html; };
   const q = selector => container.querySelector(selector);
 
   function clear() {
     controller?.abort(); controller = null; key = null; building = null; plan = null; selected = new Set();
-    container.hidden = true; container.replaceChildren(); onTone(null);
+    container.hidden = true; container.replaceChildren(); onTone(null); onValue(null);
   }
 
   async function show(identity) {
@@ -159,11 +159,13 @@ export function createLl97Panel({ container, onTone = () => {} }) {
   function tween(to, instant) {
     cancelAnimationFrame(frame);
     const from = shown, start = performance.now(), duration = instant ? 0 : 900, big = q('.ll97-big');
+    const hasLimit = !!building && analyze(building).fine2030.limit != null;
     const step = now => {
       const k = duration ? Math.min(1, (now - start) / duration) : 1, eased = 1 - Math.pow(1 - k, 3);
       shown = from + (to - from) * eased;
       big.textContent = usd(shown);
-      big.classList.toggle('zero', k === 1 && to === 0 && building && analyze(building).fine2030.limit != null);
+      big.classList.toggle('zero', k === 1 && to === 0 && hasLimit);
+      onValue(hasLimit ? { shown, erased: k === 1 && to === 0, before: analyze(building).fine2030.fine ?? 0 } : null);
       if (k < 1) frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);

@@ -44,3 +44,15 @@ body.ll97-app #explorer .map-caption span, body.ll97-app #explorer #building-loc
 body.ll97-app #explorer #model-profile details, body.ll97-app #explorer .attribution a[href="/?mode=simulation"],
 
 body.ll97-app #explorer .address-search [data-state="selected"] { display: none !important; }
+
+/* Fine tag floating above the selected building */
+#explorer .fine-tag { position: fixed; z-index: 1; transform: translate(-50%, calc(-100% - 14px)); pointer-events: none; text-align: center;
+  background: #d7263d; color: #fff; padding: 8px 14px 7px; border: 2px solid #fff; box-shadow: 0 8px 24px #0007; white-space: nowrap;
+  transition: background .4s; }
+#explorer .fine-tag::after { content: ""; position: absolute; left: 50%; top: 100%; width: 2px; height: 14px; background: #fff; transform: translateX(-50%); }
+#explorer .fine-tag b { display: block; font: 800 22px/1.1 ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: -.01em; }
+#explorer .fine-tag small { display: block; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; opacity: .9; margin-top: 2px; }
+#explorer .fine-tag.erased, #explorer .fine-tag.clear { background: #1f9d55; }
+#explorer .fine-tag.erased b { letter-spacing: .12em; animation: fine-tag-pop .6s ease-out; }
+@keyframes fine-tag-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { #explorer .fine-tag.erased b { animation: none; } }
