@@ -66,6 +66,9 @@
     },
     "api/ll97-plan.js": {
       "maxDuration": 60
+    },
+    "api/ll97-memo.js": {
+      "maxDuration": 60
     }
   }
 }

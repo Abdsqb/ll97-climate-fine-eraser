@@ -48,3 +48,4 @@ client/public/data/hhp_p2/**
 !api/ll97-plan.js
 !server/ll97-plan.mjs
 !client/tools/ll97PlanApi.js
+!api/ll97-memo.js

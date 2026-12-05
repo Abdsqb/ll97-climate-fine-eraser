@@ -1,5 +1,5 @@
 import './ll97-panel.css';
-import { UPGRADES, analyze, upgradeImpact, normalizeRecord, rulePlan } from './ll97.js';
+import { UPGRADES, analyze, upgradeImpact, normalizeRecord, rulePlan, completePlan, PRICE_NOTE } from './ll97.js';
 import demos from './ll97-demos.json';
 
 // Saved LL84 filings for the demo buildings (npm run demos): instant, and they work without NYC Open Data.
@@ -88,6 +88,7 @@ export function createLl97Panel({ container, onTone = () => {}, onValue = () => 
       if (signal.aborted) return;
       plan = rulePlan(building);
     }
+    if (!Array.isArray(plan.added)) plan = { ...plan, ...completePlan(building, plan.selected) };
     if (!signal.aborted) renderPlan();
   }
 
@@ -109,10 +110,12 @@ export function createLl97Panel({ container, onTone = () => {}, onValue = () => 
         <p class="ll97-meta"></p>
         <p class="ll97-air" hidden>Cleaner air: no more gas or oil burned on site.</p>
         <div class="ll97-plan"><div class="ll97-plan-head"><span class="ll97-src">Picking upgrades…</span><span><button type="button" class="ll97-apply">Apply plan</button> <button type="button" class="ll97-clear">Clear</button></span></div>
-          <p class="ll97-summary"></p><p class="ll97-check"></p><ul class="ll97-upgrades"></ul></div>
-        <p class="ll97-note">Fine = tons over the limit × $268 (the legal maximum). Limit = floor area × the limit for the building’s main use. Upgrade costs and cuts are typical planning figures; the AI only picks which ones. Estimates from public data, not an engineering study.</p>`);
+          <p class="ll97-summary"></p><p class="ll97-check"></p><ul class="ll97-upgrades"></ul>
+          <button type="button" class="ll97-memo-btn">Write board memo</button></div>
+        <p class="ll97-note">Fine = tons over the limit × $268 (the legal maximum). Payback = cost ÷ (yearly bill savings + yearly fine avoided). ${PRICE_NOTE} Limit = floor area × the limit for the building’s main use. Upgrade costs and cuts are typical planning figures; the AI only picks which ones. Estimates from public data, not an engineering study.</p>`);
       q('.ll97-apply').onclick = () => { if (plan) { selected = new Set(plan.selected); renderPlan(); render(); } };
       q('.ll97-clear').onclick = () => { selected = new Set(); renderPlan(); render(); };
+      q('.ll97-memo-btn').onclick = () => void openMemo();
       q('.ll97-meta').textContent = [b.type, `${num(b.gfa)} sq ft`, b.units ? `${num(b.units)} apartments` : null, b.energyStar ? `ENERGY STAR ${b.energyStar}` : null,
         b.mixedUse ? 'mixed use: limit uses the main use only' : null].filter(Boolean).join(' · ');
     }
@@ -123,10 +126,10 @@ export function createLl97Panel({ container, onTone = () => {}, onValue = () => 
       : a.fine2030.fine ? `${num(a.fine2030.over)} tons over the 2030 limit` : 'Under the 2030 limit';
     q('.ll97-today').textContent = usd(a.fine2024.fine);
     q('.ll97-apt').textContent = b.units && a.after2030.fine != null ? usd(a.after2030.fine / b.units / 12) : '—';
-    q('.ll97-water').textContent = a.waterPerSf ? num((a.waterAfterKgal * 1000) / b.gfa, 1) : '—';
-    // No data, no box: a university has no apartments; some filings have no water figure.
+    q('.ll97-water').textContent = a.waterPerSf ? num((a.waterAfterKgal * 1000) / b.gfa, 1) : 'Not reported';
+    q('.ll97-water').classList.toggle('ll97-missing', !a.waterPerSf);
+    // No apartments (a university, an office): no per-apartment box.
     q('.ll97-apt').parentElement.hidden = !(b.units && a.after2030.fine != null);
-    q('.ll97-water').parentElement.hidden = !a.waterPerSf;
     q('.ll97-cost').textContent = usd(a.upgradeCost);
     q('.ll97-air').hidden = !a.cleanAir;
     if (!noLimit) {
@@ -162,17 +165,60 @@ export function createLl97Panel({ container, onTone = () => {}, onValue = () => 
       const upgrade = UPGRADES.find(u => u.id === id), impact = upgradeImpact(building, upgrade), picked = plan.selected.includes(id);
       const li = document.createElement('li');
       li.className = selected.has(id) ? 'on' : '';
-      li.innerHTML = `<label><input type="checkbox"${selected.has(id) ? ' checked' : ''}><span class="ll97-name"></span>${picked ? '<span class="ll97-pick">PICK</span>' : ''}</label>
+      const added = plan.added?.includes(id);
+      const tag = added ? '<span class="ll97-pick ll97-added">ADDED TO REACH $0</span>' : picked ? `<span class="ll97-pick">${plan.source === 'ai' ? 'AI PICK' : 'PICK'}</span>` : '';
+      const energy = impact.energySaved >= 0 ? `saves ${usd(impact.energySaved)}/yr on energy` : `adds ${usd(-impact.energySaved)}/yr to energy bills`;
+      const water = upgrade.id === 'lowflow' ? (impact.waterSaved > 0 ? `<span class="ll97-water-save">saves ${num(impact.waterSaved * 1000)} gal water/yr (${usd(impact.waterBillSaved)})</span>` : '<span class="ll97-muted">water saved: building does not report water use</span>') : '';
+      li.innerHTML = `<label><input type="checkbox"${selected.has(id) ? ' checked' : ''}><span class="ll97-name"></span>${tag}</label>
         <div class="ll97-why"></div>
-        <div class="ll97-nums"><span>Cost ${usd(impact.cost)}</span><span>−${num(impact.co2, 1)} t CO₂/yr</span>${impact.fineAvoided > 0 ? `<span class="ll97-save">cuts fine ${usd(impact.fineAvoided)}/yr</span>` : ''}${impact.waterSaved > 0 ? `<span class="ll97-water-save">saves ${num(impact.waterSaved * 1000)} gal/yr</span>` : ''}<span>${impact.paybackYears ? `${num(impact.paybackYears, 1)} yr payback` : 'no payback'}</span></div>`;
+        <div class="ll97-nums"><span>Cost ${usd(impact.cost)}</span><span>−${num(impact.co2, 1)} t CO₂/yr</span><span>${impact.paybackYears ? `${num(impact.paybackYears, 1)} yr payback` : 'no payback from savings'}</span></div>
+        <div class="ll97-nums"><span class="${impact.energySaved >= 0 ? 'll97-save' : 'll97-cost-up'}">${energy}</span><span class="ll97-save">+ ${usd(Math.max(0, impact.fineAvoided))}/yr in fines</span>${water}</div>`;
       li.querySelector('.ll97-name').textContent = upgrade.name;
       li.querySelector('.ll97-why').textContent = (picked && plan.reasons?.[id]) || upgrade.note;
+      if (added && !plan.reasons?.[id]) li.querySelector('.ll97-why').textContent = `${upgrade.note} Added by the app because the picks alone did not reach $0.`;
       li.querySelector('input').onchange = event => {
         if (event.target.checked) selected.add(id); else selected.delete(id);
         li.classList.toggle('on', event.target.checked); render();
       };
       list.append(li);
     }
+  }
+
+  async function openMemo() {
+    if (!building || !plan) return;
+    if (!selected.size) { selected = new Set(plan.selected); renderPlan(); render(); }
+    const modal = memoModal();
+    modal.querySelector('.ll97-memo-src').textContent = 'Writing the memo…';
+    modal.querySelector('pre').textContent = '';
+    modal.hidden = false;
+    try {
+      const response = await fetch('/api/ll97-memo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ building, selected: [...selected] }) });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body?.error?.message || `HTTP ${response.status}`);
+      modal.querySelector('pre').textContent = body.memo;
+      modal.querySelector('.ll97-memo-src').textContent = body.source === 'ai' ? `Written by AI (${body.model}) from the app's figures only` : 'Written from the app\'s figures (AI unavailable or it added numbers of its own)';
+      if (body.warning) console.warn('[LL97 memo]', body.warning);
+    } catch (reason) { modal.querySelector('.ll97-memo-src').textContent = `Memo failed: ${reason.message}`; }
+  }
+
+  function memoModal() {
+    let modal = document.getElementById('ll97-memo');
+    if (modal) return modal;
+    modal = document.createElement('div'); modal.id = 'll97-memo'; modal.hidden = true;
+    modal.innerHTML = `<div class="ll97-memo-card" role="dialog" aria-modal="true" aria-label="Board memo">
+      <div class="ll97-memo-head"><b>Board memo</b><span class="ll97-memo-src"></span></div>
+      <pre></pre>
+      <div class="ll97-memo-actions"><button type="button" class="ll97-copy">Copy</button><button type="button" class="ll97-close">Close</button></div></div>`;
+    document.body.append(modal);
+    modal.querySelector('.ll97-close').onclick = () => { modal.hidden = true; };
+    modal.onclick = event => { if (event.target === modal) modal.hidden = true; };
+    modal.querySelector('.ll97-copy').onclick = async event => {
+      try { await navigator.clipboard.writeText(modal.querySelector('pre').textContent); event.target.textContent = 'Copied ✓'; }
+      catch { event.target.textContent = 'Select the text to copy'; }
+      setTimeout(() => { event.target.textContent = 'Copy'; }, 1800);
+    };
+    addEventListener('keydown', event => { if (event.key === 'Escape') modal.hidden = true; });
+    return modal;
   }
 
   function tween(to, instant) {

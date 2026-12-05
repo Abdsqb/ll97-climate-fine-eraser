@@ -2,7 +2,7 @@
 // Run on a machine with internet:  npm run demos
 // Writes client/src/explorer/ll97-demos.json: address (for the 3D map) + the LL84 filing (so the demo works offline).
 import { writeFile } from 'node:fs/promises';
-import { normalizeRecord, analyze } from '../client/src/explorer/ll97.js';
+import { normalizeRecord, analyze, completePlan } from '../client/src/explorer/ll97.js';
 import { searchAddresses } from '../client/src/explorer/nyc-api.js';
 
 const LL84 = 'https://data.cityofnewyork.us/resource/5zyy-y8am.json';
@@ -62,7 +62,8 @@ async function add(kind, b) {
   demos.push({ kind, label: `${title(b.address)}, ${b.borough}`, address, building });
   console.log(`✓ ${kind}: ${b.address}, ${b.borough} · ${b.type} · ${Math.round(b.gfa).toLocaleString()} sq ft${b.units ? ` · ${b.units} apts` : ''}`
     + ` · fine today $${Math.round(a.fine2024.fine ?? 0).toLocaleString()} · 2030 $${Math.round(a.fine2030.fine ?? 0).toLocaleString()}`
-    + (a.perUnitMonth2030 ? ` ($${Math.round(a.perUnitMonth2030)}/apt/month)` : ''));
+    + (a.perUnitMonth2030 ? ` ($${Math.round(a.perUnitMonth2030)}/apt/month)` : '')
+    + ` · water ${b.waterKgal > 0 ? `${Math.round(b.waterKgal).toLocaleString()} kgal` : 'not reported'} · plan reaches $0: ${reachesZero(b) ? 'yes' : 'no'}`);
 }
 
 console.log('Finding demo buildings in the LL84 filings…');
@@ -87,14 +88,17 @@ await section('370 Jay St', async () => {
 });
 
 const fits = (b, a) => !b.mixedUse && (a.fine2024.fine ?? 1) === 0 && (a.fine2030.fine ?? 0) > 40000;
+// Prefer buildings that report water (so the water figures show) and whose plan can actually reach $0.
+const reachesZero = b => (analyze(b, completePlan(b, []).selected).after2030.fine ?? 1) === 0;
+const preference = ({ b }) => (b.waterKgal > 0 ? 2 : 0) + (reachesZero(b) ? 1 : 0);
 
 // 2. An apartment co-op that passes today but owes in 2030: prefer Queens, then Brooklyn.
 await section('Apartment co-op', async () => {
   for (const [digit, name] of [['4', 'Queens'], ['3', 'Brooklyn'], ['1', 'Manhattan']]) {
     const homes = latest(await byBorough('Multifamily Housing', digit, 2500))
       .filter(b => b.units >= 80 && b.units <= 400 && b.gfa >= 60000 && b.gfa <= 400000)
-      .map(b => ({ b, a: analyze(b) })).filter(({ b, a }) => fits(b, a))
-      .sort((x, y) => y.a.perUnitMonth2030 - x.a.perUnitMonth2030);
+      .map(b => ({ b, a: analyze(b) })).filter(({ b, a }) => fits(b, a)).map(x => ({ ...x, pref: preference(x) }))
+      .sort((x, y) => y.pref - x.pref || y.a.perUnitMonth2030 - x.a.perUnitMonth2030);
     if (homes[0]) { await add('Apartment co-op', homes[0].b); return; }
     console.log(`  no matching apartment building in ${name}`);
   }
@@ -104,9 +108,9 @@ await section('Apartment co-op', async () => {
 await section('Office tower', async () => {
   const offices = latest(await byBorough('Office', '1', 2500))
     .filter(b => b.gfa >= 150000 && b.gfa <= 1200000)
-    .map(b => ({ b, a: analyze(b) })).filter(({ b, a }) => fits(b, a))
-    .sort((x, y) => y.a.fine2030.fine - x.a.fine2030.fine);
-  const office = offices[Math.min(2, offices.length - 1)];   // a big one, not the single most extreme outlier
+    .map(b => ({ b, a: analyze(b) })).filter(({ b, a }) => fits(b, a)).map(x => ({ ...x, pref: preference(x) }))
+    .sort((x, y) => y.pref - x.pref || y.a.fine2030.fine - x.a.fine2030.fine);
+  const office = offices[0];
   if (office) await add('Office tower', office.b); else console.log('  no office matched');
 });
 

@@ -35,7 +35,10 @@ export const LIMITS = {
 };
 
 // Prices used only for payback (planning estimates).
-export const PRICES = { elecKwh: 0.25, gas: 0.014, oil2: 0.03, oil4: 0.028, steam: 0.035, waterKgal: 15 };
+// Estimated NYC prices used for bill savings and payback (planning estimates, not tariffs):
+// electricity ~$0.25/kWh, gas ~$1.50/therm (= $0.015/kBtu), heating oil ~$4/gal, district steam, water + sewer ~$15/1,000 gal.
+export const PRICES = { elecKwh: 0.25, gas: 0.015, oil2: 0.03, oil4: 0.028, steam: 0.035, waterKgal: 15 };
+export const PRICE_NOTE = 'Bill savings use estimated NYC prices: electricity about $0.25/kWh, gas about $1.50/therm.';
 
 // Fixed upgrade table. Shares: fraction of each fuel affected. toElecCop: fossil heat moved to heat pumps.
 export const UPGRADES = [
@@ -60,6 +63,11 @@ const n = (v) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x :
 
 // Pick the first present field among candidates.
 const pick = (r, ...keys) => { for (const k of keys) if (r[k] != null && r[k] !== '' && r[k] !== 'Not Available') return r[k]; return null; };
+
+function waterIntensity(r) {
+  const key = Object.keys(r).find(k => /^water_use_intensity/.test(k) && !/(weather|normal)/.test(k));
+  return key ? n(r[key]) : 0;
+}
 
 export function normalizeRecord(r) {
   const gfa = n(pick(r, 'property_gfa_calculated_1', 'property_gfa_self_reported', 'largest_property_use_type_1'));
@@ -90,7 +98,8 @@ export function normalizeRecord(r) {
       oil4: n(pick(r, 'fuel_oil_4_use_kbtu')),
       steam: n(pick(r, 'district_steam_use_kbtu')),
     },
-    waterKgal: n(pick(r, 'water_use_all_water_sources')),
+    // Total water (kgal) if reported; otherwise derive it from a reported water-use intensity (gal/sq ft).
+    waterKgal: n(pick(r, 'water_use_all_water_sources')) || (waterIntensity(r) * gfa) / 1000,
   };
 }
 
@@ -147,11 +156,14 @@ export function upgradeImpact(b, u) {
   const after = applyUpgrades(b, [u.id]);
   const co2 = emissions(b.fuels, 2030) - emissions(after.fuels, 2030);
   const waterSaved = b.waterKgal - after.waterKgal;
-  const billSaved = energyCost(b.fuels) - energyCost(after.fuels) + waterSaved * PRICES.waterKgal;
+  const energySaved = energyCost(b.fuels) - energyCost(after.fuels);   // negative when electrifying raises the power bill
+  const waterBillSaved = waterSaved * PRICES.waterKgal;
+  const billSaved = energySaved + waterBillSaved;
   const fineAvoided = (fine(b, b.fuels, 2030).fine ?? 0) - (fine(b, after.fuels, 2030).fine ?? 0);
   const cost = upgradeCost(b, u);
   const yearly = billSaved + fineAvoided;
-  return { id: u.id, cost, co2, waterSaved, billSaved, fineAvoided, paybackYears: yearly > 0 ? cost / yearly : null };
+  // Payback = cost ÷ (yearly bill savings + yearly 2030 fine avoided).
+  return { id: u.id, cost, co2, waterSaved, energySaved, waterBillSaved, billSaved, fineAvoided, paybackYears: yearly > 0 ? cost / yearly : null };
 }
 
 export function analyze(b, selected = []) {
@@ -193,4 +205,44 @@ export function rulePlan(b) {
     reasons: Object.fromEntries(chosen.map((id) => [id, UPGRADES.find((u) => u.id === id).note])),
     summary: 'Upgrades ordered by tons of CO2 cut per dollar, added until the 2030 fine reaches $0 or the list runs out.',
   };
+}
+
+// Cost of adding upgrade u on top of the ones already chosen, per ton of 2030 CO2 it removes.
+function marginal(b, chosen, u) {
+  const before = emissions(applyUpgrades(b, chosen).fuels, 2030);
+  const co2 = before - emissions(applyUpgrades(b, [...chosen, u.id]).fuels, 2030);
+  return { co2, costPerTon: co2 > 1e-6 ? upgradeCost(b, u) / co2 : Infinity };
+}
+
+/**
+ * Make a plan actually reach $0: recompute the combined result of the chosen upgrades and, while the
+ * 2030 fine is above $0, add the remaining upgrade with the lowest cost per ton cut. Returns the full
+ * list plus the ids that were added.
+ */
+export function completePlan(b, picked = []) {
+  const valid = new Set(UPGRADES.map(u => u.id));
+  const selected = [...new Set(picked)].filter(id => valid.has(id)), added = [];
+  if (analyze(b).fine2030.limit == null) return { selected, added };
+  while ((analyze(b, selected).after2030.fine ?? 0) > 0) {
+    const next = UPGRADES.filter(u => !selected.includes(u.id))
+      .map(u => ({ u, ...marginal(b, selected, u) }))
+      .filter(x => x.co2 > 1e-6)
+      .sort((x, y) => x.costPerTon - y.costPerTon)[0];
+    if (!next) break;
+    selected.push(next.u.id); added.push(next.u.id);
+  }
+  return { selected, added };
+}
+
+/** Each upgrade's share of the combined cut, in plan order (what it adds on top of the ones before it). */
+export function combinedCuts(b, selected) {
+  const steps = []; const chosen = [];
+  for (const id of selected) {
+    const u = UPGRADES.find(x => x.id === id); if (!u) continue;
+    steps.push({ id, name: u.name, cost: upgradeCost(b, u), co2: marginal(b, chosen, u).co2 });
+    chosen.push(id);
+  }
+  const a = analyze(b, chosen);
+  return { steps, totalCo2: emissions(b.fuels, 2030) - a.after2030.emissions, totalCost: a.upgradeCost,
+    fineBefore: a.fine2030.fine ?? 0, fineAfter: a.after2030.fine ?? 0, emissionsAfter: a.after2030.emissions, limit: a.after2030.limit };
 }

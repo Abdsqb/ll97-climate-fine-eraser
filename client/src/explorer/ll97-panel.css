@@ -75,3 +75,19 @@ html body.building-explorer #explorer #ll97-profile .ll97-grid { margin-top: 4px
 #ll97-profile.ll97-flash .ll97-counter { animation: ll97-flash 1.2s ease-out; }
 @keyframes ll97-flash { 0% { background: #1f9d55; } 100% { background: #0d0d0d; } }
 @media (prefers-reduced-motion: reduce) { #ll97-profile.ll97-flash .ll97-counter { animation: none; } }
+
+#ll97-profile .ll97-added { color: #7dc8ff; }
+#ll97-profile .ll97-cost-up { color: #ffb26b; }
+#ll97-profile .ll97-muted, #ll97-profile .ll97-missing { color: #8aa0a3; font-weight: 400; }
+#ll97-profile .ll97-nums + .ll97-nums { margin-top: 3px; }
+#ll97-profile .ll97-memo-btn { width: 100%; margin-top: 12px; padding: 10px; font-weight: 700; }
+/* Board memo: a one-page sheet over the map */
+#ll97-memo { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: #000a; }
+#ll97-memo[hidden] { display: none; }
+#ll97-memo .ll97-memo-card { width: min(760px, 92vw); max-height: 88vh; display: flex; flex-direction: column; background: #111; color: #fff; border-top: 4px solid #fff; font-family: Helvetica, Arial, sans-serif; }
+#ll97-memo .ll97-memo-head { display: flex; justify-content: space-between; gap: 12px; padding: 14px 18px; font-size: 13px; }
+#ll97-memo .ll97-memo-head span { color: #aab; font-size: 12px; text-align: right; }
+#ll97-memo pre { margin: 0 18px; padding: 26px 30px; overflow: auto; white-space: pre-wrap; background: #fbfaf7; color: #1b1b1b; font: 14px/1.55 Georgia, 'Times New Roman', serif; }
+#ll97-memo .ll97-memo-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 18px; }
+#ll97-memo button { background: #111; color: #fff; border: 2px solid #fff; padding: 8px 16px; font-weight: 700; cursor: pointer; }
+#ll97-memo button:hover { background: #fff; color: #111; }
