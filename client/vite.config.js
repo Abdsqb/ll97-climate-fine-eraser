@@ -24,7 +24,7 @@ export default defineConfig(({ mode }) => {
   // Root .env.local is server-only. VITE_* values remain the only values Vite
   // exposes to client code; never give the OpenAI key that prefix.
   const localEnv = loadEnv(mode, path.resolve(here, '..'), '');
-  for (const key of ['OPENAI_API_KEY', 'OPENAI_MODEL', 'GEMINI_API_KEY', 'GEMINI_MODEL', 'NYC_APP_TOKEN']) {
+  for (const key of ['OPENAI_API_KEY', 'OPENAI_MODEL', 'GEMINI_API_KEY', 'GEMINI_MODEL', 'GROQ_API_KEY', 'GROQ_MODEL', 'NYC_APP_TOKEN']) {
     if (!process.env[key] && localEnv[key]) process.env[key] = localEnv[key];
   }
   return {

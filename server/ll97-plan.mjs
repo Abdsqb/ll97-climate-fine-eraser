@@ -108,6 +108,45 @@ async function askOpenAI(building, { apiKey, model, fetchImpl }) {
   return { out: result.out, model: use };
 }
 
+const GROQ = 'https://api.groq.com/openai/v1';
+let groqModel = null;
+
+// Groq free tier (OpenAI-compatible). Tries the best chat models this key lists (or GROQ_MODEL), reading JSON from plain text.
+async function askGroq(building, { apiKey, model, fetchImpl }) {
+  const headers = { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' };
+  let candidates = model ? [model] : groqModel ? [groqModel] : null;
+  if (!candidates) {
+    const response = await fetchImpl(`${GROQ}/models`, { headers, signal: AbortSignal.timeout(15000) });
+    if (!response.ok) throw new Error(`Groq ${response.status}: ${await openaiError(response)}`);
+    const ids = ((await response.json()).data || []).filter(m => m.active !== false).map(m => m.id)
+      .filter(id => !/(whisper|tts|guard|speech|audio|vision|embed|compound|safeguard)/i.test(id));
+    const prefer = [/llama-3\.3-70b/, /gpt-oss-120b/, /llama-4/, /qwen/, /gpt-oss/, /kimi/, /llama/];
+    const rank = id => { const i = prefer.findIndex(re => re.test(id)); return i < 0 ? prefer.length : i; };
+    candidates = ids.sort((a, b) => rank(a) - rank(b)).slice(0, 3);
+    if (!candidates.length) throw new Error('Groq: no usable model for this key');
+  }
+  const failures = [];
+  for (const use of candidates) {
+    const response = await fetchImpl(`${GROQ}/chat/completions`, {
+      method: 'POST', headers, signal: AbortSignal.timeout(45000),
+      body: JSON.stringify({ model: use, temperature: 0.2, max_tokens: 2500,
+        ...(/gpt-oss/.test(use) ? { reasoning_effort: 'low' } : {}),
+        messages: [{ role: 'system', content: INSTRUCTIONS }, { role: 'user', content: 'Building data as JSON. Return ONLY the plan as a JSON object.\n' + JSON.stringify(profile(building)) }] }),
+    });
+    let text = '';
+    if (response.ok) text = (await response.json()).choices?.[0]?.message?.content || '';
+    else {
+      const body = await response.json().catch(() => ({}));
+      text = body?.error?.failed_generation || '';   // the model's answer, even when Groq rejected its format
+      if (!text) { failures.push(`${use} ${response.status}: ${String(body?.error?.message || '').slice(0, 120)}`); continue; }
+    }
+    const json = text.match(/\{[\s\S]*\}/);
+    try { if (json) { const out = JSON.parse(json[0]); groqModel = use; return { out, model: use }; } } catch { /* try the next model */ }
+    failures.push(`${use}: reply was not valid JSON`);
+  }
+  throw new Error(`Groq: ${failures.join('; ')}`);
+}
+
 function toPlan(building, { out, model }, provider) {
   const valid = new Set(UPGRADES.map(u => u.id));
   const selected = (Array.isArray(out?.selected) ? out.selected : []).filter(id => valid.has(id));
@@ -117,12 +156,17 @@ function toPlan(building, { out, model }, provider) {
   return { source: 'ai', provider, model, selected, reasons, summary: String(out.summary || '').slice(0, 600) };
 }
 
-/** The model picks upgrade ids and explains them; every number is computed by ll97.js. OpenAI first, Gemini as fallback. */
+/** The model picks upgrade ids and explains them; every number is computed by ll97.js. Groq first, then OpenAI, then Gemini. */
 export async function planUpgrades(building, {
   apiKey = process.env.OPENAI_API_KEY, model = process.env.OPENAI_MODEL || 'gpt-6-astra',
-  geminiKey = process.env.GEMINI_API_KEY, geminiModelName = process.env.GEMINI_MODEL, fetchImpl = fetch,
+  geminiKey = process.env.GEMINI_API_KEY, geminiModelName = process.env.GEMINI_MODEL,
+  groqKey = process.env.GROQ_API_KEY, groqModelName = process.env.GROQ_MODEL, fetchImpl = fetch,
 } = {}) {
   const errors = [];
+  if (groqKey?.trim()) {
+    try { const plan = toPlan(building, await askGroq(building, { apiKey: groqKey, model: groqModelName, fetchImpl }), 'groq'); if (plan) return plan; }
+    catch (reason) { errors.push(reason.message); }
+  }
   if (apiKey?.trim()) {
     try { const plan = toPlan(building, await askOpenAI(building, { apiKey, model, fetchImpl }), 'openai'); if (plan) return plan; }
     catch (reason) { errors.push(reason.message); }
@@ -131,6 +175,12 @@ export async function planUpgrades(building, {
     try { const plan = toPlan(building, await askGemini(building, { apiKey: geminiKey, model: geminiModelName, fetchImpl }), 'gemini'); if (plan) return plan; }
     catch (reason) { errors.push(reason.message); }
   }
+  // Local diagnostics: which providers were tried and why each failed (never the keys themselves).
+  try {
+    const { writeFileSync, mkdirSync } = await import('node:fs');
+    mkdirSync('.cache', { recursive: true });
+    writeFileSync('.cache/ll97-ai-last.txt', `${new Date().toISOString()}\nopenai key: ${!!apiKey?.trim()} · groq key: ${!!groqKey?.trim()} · gemini key: ${!!geminiKey?.trim()}\n${errors.join('\n') || 'no provider errors'}\n`);
+  } catch { /* read-only hosting: skip */ }
   if (errors.length) throw Object.assign(new Error(errors.join(' · ')), { status: 502 });
   return rulePlan(building);
 }
