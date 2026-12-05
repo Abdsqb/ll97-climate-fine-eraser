@@ -18,9 +18,17 @@ async function ll84(params) {
 async function ll84Raw(params) {
   const query = new URLSearchParams(params);
   if (token) query.set('$$app_token', token);
-  const response = await fetch(`${LL84}?${query}`, { signal: AbortSignal.timeout(90000) });
-  if (!response.ok) throw new Error(`LL84 ${response.status}: ${(await response.text()).slice(0, 200)}`);
-  return response.json();
+  for (let attempt = 1; ; attempt++) {
+    let response;
+    try { response = await fetch(`${LL84}?${query}`, { signal: AbortSignal.timeout(60000) }); }
+    catch (error) { if (attempt >= 4) throw error; response = null; }
+    if (response?.ok) return response.json();
+    const status = response?.status ?? 'network';
+    if (response && ![429, 500, 502, 503, 504].includes(status)) throw new Error(`LL84 ${status}: ${(await response.text()).slice(0, 200)}`);
+    if (attempt >= 4) throw new Error(`LL84 ${status} after ${attempt} tries`);
+    console.log(`  NYC Open Data busy (${status}); retrying in ${attempt * 5}s…`);
+    await new Promise(r => setTimeout(r, attempt * 5000));
+  }
 }
 
 // Newest filing per lot, with the raw row kept so the panel can use it unchanged.
@@ -60,26 +68,48 @@ async function add(kind, b) {
 console.log('Finding demo buildings in the LL84 filings…');
 
 // 1. 370 Jay St (NYU), if it files.
-const jay = latest(await ll84({ $where: "upper(address_1) like '%370 JAY%'", $limit: '20' }));
-if (jay[0]) await add('University', jay[0]); else console.log('  370 Jay St: no LL84 filing found');
+async function section(name, run) {
+  try { await run(); } catch (error) { console.log(`  ${name} skipped: ${error.message}`); }
+}
+// Lots by borough: the BBL starts with the borough digit (1 Manhattan, 3 Brooklyn, 4 Queens).
+async function byBorough(type, digit, limit) {
+  try { return await ll84({ $where: `largest_property_use_type='${type}' AND starts_with(nyc_borough_block_and_lot, '${digit}')`, $order: 'report_year DESC', $limit: String(limit) }); }
+  catch (error) {
+    if (!/LL84 400/.test(error.message)) throw error;   // BBL not filterable as text: filter on this side instead
+    const rows = await ll84({ $where: `largest_property_use_type='${type}'`, $order: 'report_year DESC', $limit: String(limit * 2) });
+    return rows.filter(r => String(r.nyc_borough_block_and_lot || '').startsWith(digit));
+  }
+}
+
+await section('370 Jay St', async () => {
+  const jay = latest(await ll84({ $where: "upper(address_1) like '%370 JAY%'", $limit: '20' }));
+  if (jay[0]) await add('University', jay[0]); else console.log('  370 Jay St: no LL84 filing found');
+});
 
 const fits = (b, a) => !b.mixedUse && (a.fine2024.fine ?? 1) === 0 && (a.fine2030.fine ?? 0) > 40000;
 
 // 2. An apartment co-op that passes today but owes in 2030: prefer Queens, then Brooklyn.
-const homes = latest(await ll84({ $where: "largest_property_use_type='Multifamily Housing'", $order: 'report_year DESC', $limit: '12000' }))
-  .filter(b => b.units >= 80 && b.units <= 400 && b.gfa >= 60000 && b.gfa <= 400000)
-  .map(b => ({ b, a: analyze(b) })).filter(({ b, a }) => fits(b, a))
-  .sort((x, y) => y.a.perUnitMonth2030 - x.a.perUnitMonth2030);
-const home = homes.find(x => x.b.borough === 'Queens') || homes.find(x => x.b.borough === 'Brooklyn') || homes[0];
-if (home) await add('Apartment co-op', home.b); else console.log('  no apartment building matched');
+await section('Apartment co-op', async () => {
+  for (const [digit, name] of [['4', 'Queens'], ['3', 'Brooklyn'], ['1', 'Manhattan']]) {
+    const homes = latest(await byBorough('Multifamily Housing', digit, 2500))
+      .filter(b => b.units >= 80 && b.units <= 400 && b.gfa >= 60000 && b.gfa <= 400000)
+      .map(b => ({ b, a: analyze(b) })).filter(({ b, a }) => fits(b, a))
+      .sort((x, y) => y.a.perUnitMonth2030 - x.a.perUnitMonth2030);
+    if (homes[0]) { await add('Apartment co-op', homes[0].b); return; }
+    console.log(`  no matching apartment building in ${name}`);
+  }
+});
 
 // 3. A Manhattan office tower that passes today but owes in 2030.
-const offices = latest(await ll84({ $where: "largest_property_use_type='Office'", $order: 'report_year DESC', $limit: '6000' }))
-  .filter(b => b.borough === 'Manhattan' && b.gfa >= 150000 && b.gfa <= 1200000)
-  .map(b => ({ b, a: analyze(b) })).filter(({ b, a }) => fits(b, a))
-  .sort((x, y) => y.a.fine2030.fine - x.a.fine2030.fine);
-const office = offices[Math.min(2, offices.length - 1)];   // a big one, not the single most extreme outlier
-if (office) await add('Office tower', office.b); else console.log('  no office matched');
+await section('Office tower', async () => {
+  const offices = latest(await byBorough('Office', '1', 2500))
+    .filter(b => b.gfa >= 150000 && b.gfa <= 1200000)
+    .map(b => ({ b, a: analyze(b) })).filter(({ b, a }) => fits(b, a))
+    .sort((x, y) => y.a.fine2030.fine - x.a.fine2030.fine);
+  const office = offices[Math.min(2, offices.length - 1)];   // a big one, not the single most extreme outlier
+  if (office) await add('Office tower', office.b); else console.log('  no office matched');
+});
 
+if (!demos.length) { console.log('\nNo demo buildings found; left the existing file unchanged. Try again in a minute.'); process.exit(1); }
 await writeFile(OUT, JSON.stringify(demos, null, 2) + '\n');
 console.log(`\nWrote ${demos.length} demo buildings to client/src/explorer/ll97-demos.json`);

@@ -1,1 +1,119 @@
-[]
+[
+  {
+    "kind": "University",
+    "label": "370 Jay St, Brooklyn",
+    "address": {
+      "label": "370 JAY STREET, Brooklyn, NY, USA",
+      "bin": "3000262",
+      "bbl": "3001400111",
+      "lon": -73.987731,
+      "lat": 40.693153,
+      "identityStatus": "verified-bin",
+      "borough": "Brooklyn",
+      "padVersion": "26d"
+    },
+    "building": {
+      "name": "370 Jay Street (S)",
+      "address": "370 Jay St",
+      "postal": "11201",
+      "borough": "Brooklyn",
+      "bbl": "3001400111",
+      "bin": "3000262",
+      "year": 2025,
+      "type": "College/University",
+      "uses": "College/University (481171.0)",
+      "mixedUse": false,
+      "gfa": 481171,
+      "units": 0,
+      "energyStar": null,
+      "siteEui": 90.3,
+      "reportedGhg": 2959.16,
+      "fuels": {
+        "elecKwh": 3085672,
+        "gas": 32900227.6,
+        "oil2": 0,
+        "oil4": 0,
+        "steam": 0
+      },
+      "waterKgal": 0
+    }
+  },
+  {
+    "kind": "Apartment co-op",
+    "label": "140-01 Holly Avenue, Queens",
+    "address": {
+      "label": "140-01 HOLLY AVENUE, Flushing, NY, USA",
+      "bin": "4117387",
+      "bbl": "4052000039",
+      "lon": -73.818783,
+      "lat": 40.751118,
+      "identityStatus": "verified-bin",
+      "borough": "Queens",
+      "padVersion": "26d"
+    },
+    "building": {
+      "name": "Metro - Campus - 140-15 Holly Avenue",
+      "address": "140-01 HOLLY AVENUE",
+      "postal": "11354",
+      "borough": "Queens",
+      "bbl": "4052000039",
+      "bin": "4117387",
+      "year": 2025,
+      "type": "Multifamily Housing",
+      "uses": "Multifamily Housing (99338.0)",
+      "mixedUse": false,
+      "gfa": 99338,
+      "units": 88,
+      "energyStar": 69,
+      "siteEui": 90.3,
+      "reportedGhg": 682.14,
+      "fuels": {
+        "elecKwh": 325105.3,
+        "gas": 1373725,
+        "oil2": 6489201.7,
+        "oil4": 0,
+        "steam": 0
+      },
+      "waterKgal": 0
+    }
+  },
+  {
+    "kind": "Office tower",
+    "label": "10 East 53rd Street, Manhattan",
+    "address": {
+      "label": "10 EAST 53 STREET, New York, NY, USA",
+      "bin": "1035709",
+      "bbl": "1012880007",
+      "lon": -73.9753,
+      "lat": 40.759821,
+      "identityStatus": "verified-bin",
+      "borough": "Manhattan",
+      "padVersion": "26d"
+    },
+    "building": {
+      "name": "10 East 53rd Street",
+      "address": "10 East 53rd Street",
+      "postal": "10022",
+      "borough": "Manhattan",
+      "bbl": "1012880007",
+      "bin": "1035709",
+      "year": 2025,
+      "type": "Office",
+      "uses": "Office (374197.0)",
+      "mixedUse": false,
+      "gfa": 374197,
+      "units": 0,
+      "energyStar": 34,
+      "siteEui": 116.4,
+      "reportedGhg": 3785.99,
+      "fuels": {
+        "elecKwh": 5381158.9,
+        "gas": 0,
+        "oil2": 0,
+        "oil4": 0,
+        "steam": 25195285.3
+      },
+      "waterKgal": 0
+    }
+  }
+]
