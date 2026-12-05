@@ -90,13 +90,16 @@ export class LiteStreamer {
       const { geometry, ranges } = pickingGeometry(records, origin);
       // Fixed per-face colors give depth without lights, shadow maps or shader effects.
       const positions = geometry.attributes.position, colors = new Float32Array(positions.count * 3);
+      const neutralCity = document.body.classList.contains('ll97-app');
       let buildingIndex = 0;
       for (let i = 0; i < positions.count; i += 3) {
         while (buildingIndex < ranges.length - 1 && i / 3 >= ranges[buildingIndex].end) buildingIndex++;
         const facade = ranges[buildingIndex]?.record.facade;
         const roof = positions.getY(i) === positions.getY(i + 1) && positions.getY(i + 1) === positions.getY(i + 2);
         const shade = roof ? .65 : Math.abs(positions.getX(i) - positions.getX(i + 1)) > Math.abs(positions.getZ(i) - positions.getZ(i + 1)) ? .8 : 1;
-        const rgb = roof ? [.27, .28, .29] : ['r', 'g', 'b'].map(key => ((facade?.[key] ?? 150) / 255) ** 2);
+        let rgb = roof ? [.27, .28, .29] : ['r', 'g', 'b'].map(key => ((facade?.[key] ?? 150) / 255) ** 2);
+        // Climate app: a neutral grey city, so red and green only ever mean "fined" and "under the limit".
+        if (neutralCity && !roof) { const l = .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2]; const g = .42 + l * .3; rgb = [g, g * 1.01, g * 1.04]; }
         for (let j = 0; j < 3; j++) colors.set(rgb.map(value => value * shade), (i + j) * 3);
       }
       geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
