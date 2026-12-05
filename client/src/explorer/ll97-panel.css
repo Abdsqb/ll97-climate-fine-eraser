@@ -70,3 +70,8 @@ html body.building-explorer #explorer #ll97-profile .ll97-grid { margin-top: 4px
 #explorer .demo-nav span { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; opacity: .85; margin-right: 4px; }
 #explorer .demo-nav button { font-size: 12px; padding: 7px 10px; }
 #explorer .demo-nav button small { display: block; font-size: 10px; opacity: .75; }
+
+/* Fine erased: the counter flashes green */
+#ll97-profile.ll97-flash .ll97-counter { animation: ll97-flash 1.2s ease-out; }
+@keyframes ll97-flash { 0% { background: #1f9d55; } 100% { background: #0d0d0d; } }
+@media (prefers-reduced-motion: reduce) { #ll97-profile.ll97-flash .ll97-counter { animation: none; } }

@@ -15,6 +15,7 @@ import { getNearbyWork } from './adjacency.js';
 import { createSelectedDetail } from './selected-detail.js';
 import { createLl97Panel } from './ll97-panel.js';
 import ll97Demos from './ll97-demos.json';
+import { createClimateEffects } from './ll97-effects.js';
 import * as nycApi from './nyc-api.js';
 
 export const BOROUGHS = [
@@ -200,8 +201,16 @@ export function createExplorer({ engine, streamer }) {
   // LL97: red = full 2030 fine, green = erased; the selected 3D building recolours as upgrades are toggled.
   const fineRed = new THREE.Color(0xff395a), fineGreen = new THREE.Color(0x3ddc84);
   let fineTag = null;   // { shown, erased, before } from the LL97 panel, drawn above the selected building
+  const effects = ll97App ? createClimateEffects({ scene: engine.scene, invalidate: () => engine.invalidate?.(),
+    lowGpu: document.body.dataset.quality === 'low', reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches }) : null;
+  let wasErased = false;
   const ll97 = createLl97Panel({ container: $('ll97-profile'), onValue: value => {
     fineTag = value;
+    if (value?.erased && !wasErased) {
+      effects?.erased();
+      const panel = $('ll97-profile'); panel.classList.remove('ll97-flash'); void panel.offsetWidth; panel.classList.add('ll97-flash');
+    }
+    wasErased = !!value?.erased;
     const tag = $('fine-tag');
     if (!value) { tag.hidden = true; return; }
     tag.classList.toggle('erased', value.erased);
@@ -210,6 +219,7 @@ export function createExplorer({ engine, streamer }) {
     tag.classList.toggle('clear', !value.erased && value.before === 0);
     engine.invalidate?.();
   }, onTone: tone => {
+    effects?.setTone(tone);
     if (tone == null) { selectionMaterial.color.set(ratingColor); selectionMaterial.opacity = .32; engine.invalidate?.(); return; }
     selectionMaterial.color.copy(fineGreen).lerp(fineRed, Math.min(1, Math.max(0, tone)));
     selectionMaterial.opacity = .55; engine.invalidate?.();
@@ -285,6 +295,7 @@ export function createExplorer({ engine, streamer }) {
   }
 
   function clearHighlight() {
+    effects?.detach();
     if (selectionMesh) { engine.scene.remove(selectionMesh); selectionMesh.geometry.dispose(); selectionMesh = null; }
   }
   function highlight(record, material) {
@@ -331,6 +342,7 @@ export function createExplorer({ engine, streamer }) {
     $('adjacent-status').textContent = 'Awaiting verified building';
     $('no-safety').textContent = 'Nearby permits are context, not proof of active or unsafe work. Current façade condition and active vacate/stop-work order feeds are not connected. Unknown does not mean safe.';
     selectionMesh = highlight(record, matchedCase && flagActive ? caseMaterial : selectionMaterial);
+    effects?.attach(record);
     renderSaved();
     if (matchedCase) {
       // Fetch current records separately from the dated HPD/news case snapshot.
@@ -583,6 +595,7 @@ export function createExplorer({ engine, streamer }) {
   window.addEventListener('city-asset-error', () => { optionalAssetFailed = true; notify('Some visual assets failed to load. Retry to restore missing details.', 12000); });
   const projected = new THREE.Vector3();
   function update(dt) {
+    effects?.update();
     if (flight) {
       const k = Math.min(1, (performance.now() - flight.start) / flight.duration);
       const e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
