@@ -56,3 +56,8 @@ body.ll97-app #explorer .address-search [data-state="selected"] { display: none 
 #explorer .fine-tag.erased b { letter-spacing: .12em; animation: fine-tag-pop .6s ease-out; }
 @keyframes fine-tag-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { #explorer .fine-tag.erased b { animation: none; } }
+
+/* The signage skin clears backgrounds; keep the pinned counter opaque so rows scroll underneath it cleanly. */
+html body.building-explorer #explorer #ll97-profile .ll97-counter { background: #0d0d0d; border: 1px solid #ffffff33; }
+html body.building-explorer #explorer #ll97-profile .ll97-grid { margin-top: 4px; }
+#ll97-profile .ll97-src { cursor: help; }

@@ -617,9 +617,11 @@ export function createExplorer({ engine, streamer }) {
     const tag = $('fine-tag');
     if (fineTag && selected) {
       const top = new THREE.Vector3(selected.x, (selected.baseY ?? 0) + selected.height + 6, selected.z).project(camera);
-      const visible = top.z < 1 && Math.abs(top.x) < 1.1 && Math.abs(top.y) < 1.1;
+      const px = (top.x + 1) * innerWidth / 2, py = (1 - top.y) * innerHeight / 2;
+      // Stay clear of the header, search box and address card along the top of the screen.
+      const visible = top.z < 1 && Math.abs(top.x) < 1.1 && top.y < 1.1 && py > 260 && py < innerHeight - 40;
       tag.hidden = !visible;
-      if (visible) { tag.style.left = `${(top.x + 1) * innerWidth / 2}px`; tag.style.top = `${(1 - top.y) * innerHeight / 2}px`; }
+      if (visible) { tag.style.left = `${px}px`; tag.style.top = `${py}px`; }
     } else tag.hidden = true;
     // While flying, stream the destination's tiles so the city is there on arrival.
     if (flight) return { x: flight.toT.x, y: camera.position.y, z: flight.toT.z };

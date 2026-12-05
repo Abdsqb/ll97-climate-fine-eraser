@@ -63,6 +63,9 @@
   "functions": {
     "api/building-summary.js": {
       "maxDuration": 300
+    },
+    "api/ll97-plan.js": {
+      "maxDuration": 60
     }
   }
 }

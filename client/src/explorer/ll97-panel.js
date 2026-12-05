@@ -135,7 +135,13 @@ export function createLl97Panel({ container, onTone = () => {}, onValue = () => 
 
   function renderPlan() {
     if (!plan || !building) return;
-    q('.ll97-src').textContent = plan.source === 'ai' ? `AI picks · ${plan.model}` : plan.warning || 'Recommended (most CO₂ cut per dollar). Add OPENAI_API_KEY for AI picks.';
+    const src = q('.ll97-src');
+    const quota = /\b429\b|quota|credits/i.test(plan.warning || '');
+    src.textContent = plan.source === 'ai' ? `AI picks · ${plan.model}`
+      : plan.warning ? (quota ? 'AI picks paused (AI account out of credit) · showing recommended upgrades' : 'AI picks unavailable · showing recommended upgrades')
+      : 'Recommended upgrades (most CO₂ cut per dollar)';
+    src.title = plan.warning || '';   // full error on hover, kept off the demo screen
+    if (plan.warning) console.warn('[LL97 AI]', plan.warning);
     q('.ll97-summary').textContent = plan.summary || '';
     const list = q('.ll97-upgrades'); list.replaceChildren();
     const order = [...plan.selected, ...UPGRADES.map(u => u.id).filter(id => !plan.selected.includes(id))];
