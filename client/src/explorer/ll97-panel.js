@@ -1,5 +1,9 @@
 import './ll97-panel.css';
 import { UPGRADES, analyze, upgradeImpact, normalizeRecord, rulePlan } from './ll97.js';
+import demos from './ll97-demos.json';
+
+// Saved LL84 filings for the demo buildings (npm run demos): instant, and they work without NYC Open Data.
+const SAVED = new Map(demos.map(d => [String(d.address?.bin || d.building?.bin), d.building]));
 
 // LL84 energy & water disclosure (calendar year 2022 to present).
 const LL84 = 'https://data.cityofnewyork.us/resource/5zyy-y8am.json';
@@ -58,7 +62,7 @@ export function createLl97Panel({ container, onTone = () => {}, onValue = () => 
     container.hidden = false;
     set('<div class="eyebrow">LL97 climate fine</div><p class="ll97-status" role="status">Checking this building’s LL84 energy filing…</p>');
     try {
-      const found = await fetchLl84(identity, { signal });
+      const found = SAVED.get(String(identity.bin)) || await fetchLl84(identity, { signal });
       if (signal.aborted) return;
       if (!found) {
         set('<div class="eyebrow">LL97 climate fine</div><p class="ll97-status">No LL84 energy filing for this building. Local Law 97 mainly covers buildings over 25,000 sq ft, which report every year.</p>');
@@ -105,7 +109,7 @@ export function createLl97Panel({ container, onTone = () => {}, onValue = () => 
         <p class="ll97-meta"></p>
         <p class="ll97-air" hidden>Cleaner air: no more gas or oil burned on site.</p>
         <div class="ll97-plan"><div class="ll97-plan-head"><span class="ll97-src">Picking upgrades…</span><span><button type="button" class="ll97-apply">Apply plan</button> <button type="button" class="ll97-clear">Clear</button></span></div>
-          <p class="ll97-summary"></p><ul class="ll97-upgrades"></ul></div>
+          <p class="ll97-summary"></p><p class="ll97-check"></p><ul class="ll97-upgrades"></ul></div>
         <p class="ll97-note">Fine = tons over the limit × $268 (the legal maximum). Limit = floor area × the limit for the building’s main use. Upgrade costs and cuts are typical planning figures; the AI only picks which ones. Estimates from public data, not an engineering study.</p>`);
       q('.ll97-apply').onclick = () => { if (plan) { selected = new Set(plan.selected); renderPlan(); render(); } };
       q('.ll97-clear').onclick = () => { selected = new Set(); renderPlan(); render(); };
@@ -120,6 +124,9 @@ export function createLl97Panel({ container, onTone = () => {}, onValue = () => 
     q('.ll97-today').textContent = usd(a.fine2024.fine);
     q('.ll97-apt').textContent = b.units && a.after2030.fine != null ? usd(a.after2030.fine / b.units / 12) : '—';
     q('.ll97-water').textContent = a.waterPerSf ? num((a.waterAfterKgal * 1000) / b.gfa, 1) : '—';
+    // No data, no box: a university has no apartments; some filings have no water figure.
+    q('.ll97-apt').parentElement.hidden = !(b.units && a.after2030.fine != null);
+    q('.ll97-water').parentElement.hidden = !a.waterPerSf;
     q('.ll97-cost').textContent = usd(a.upgradeCost);
     q('.ll97-air').hidden = !a.cleanAir;
     if (!noLimit) {
@@ -143,6 +150,12 @@ export function createLl97Panel({ container, onTone = () => {}, onValue = () => 
     src.title = plan.warning || '';   // full error on hover, kept off the demo screen
     if (plan.warning) console.warn('[LL97 AI]', plan.warning);
     q('.ll97-summary').textContent = plan.summary || '';
+    // The AI's sentence is checked against the app's own math, so text and counter never disagree on screen.
+    const before = analyze(building).fine2030.fine ?? 0, after = analyze(building, plan.selected).after2030.fine ?? 0;
+    const check = q('.ll97-check');
+    check.textContent = before === 0 ? 'Checked by the app: this building is already under its 2030 limit.'
+      : `Checked by the app: this plan takes the 2030 fine from ${usd(before)} to ${usd(after)} a year${after === 0 ? '.' : ', so more upgrades are needed to reach $0.'}`;
+    check.classList.toggle('ok', after === 0);
     const list = q('.ll97-upgrades'); list.replaceChildren();
     const order = [...plan.selected, ...UPGRADES.map(u => u.id).filter(id => !plan.selected.includes(id))];
     for (const id of order) {

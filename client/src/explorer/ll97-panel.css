@@ -61,3 +61,12 @@ body.ll97-app #explorer .address-search [data-state="selected"] { display: none 
 html body.building-explorer #explorer #ll97-profile .ll97-counter { background: #0d0d0d; border: 1px solid #ffffff33; }
 html body.building-explorer #explorer #ll97-profile .ll97-grid { margin-top: 4px; }
 #ll97-profile .ll97-src { cursor: help; }
+
+#ll97-profile .ll97-grid div[hidden] { display: none; }
+#ll97-profile .ll97-check { margin: 0 0 10px; font-size: 12px; color: #e2c173; }
+#ll97-profile .ll97-check.ok { color: #6fe39a; }
+/* Demo building buttons (climate app) */
+#explorer .demo-nav { position: absolute; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; pointer-events: auto; z-index: 2; }
+#explorer .demo-nav span { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; opacity: .85; margin-right: 4px; }
+#explorer .demo-nav button { font-size: 12px; padding: 7px 10px; }
+#explorer .demo-nav button small { display: block; font-size: 10px; opacity: .75; }

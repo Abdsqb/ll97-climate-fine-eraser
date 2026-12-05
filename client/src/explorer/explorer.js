@@ -14,6 +14,7 @@ import { setupMobileUI } from './mobile-ui.js';
 import { getNearbyWork } from './adjacency.js';
 import { createSelectedDetail } from './selected-detail.js';
 import { createLl97Panel } from './ll97-panel.js';
+import ll97Demos from './ll97-demos.json';
 import * as nycApi from './nyc-api.js';
 
 export const BOROUGHS = [
@@ -249,6 +250,21 @@ export function createExplorer({ engine, streamer }) {
     if (raw && !saved) notify('The saved building is incompatible or invalid. Please select it again.');
   } catch { storageAvailable = false; notify('Browser storage is unavailable. You can still explore and inspect buildings.'); }
 
+  if (ll97App && ll97Demos.length) {
+    const demoNav = document.createElement('nav');
+    demoNav.className = 'demo-nav'; demoNav.setAttribute('aria-label', 'Demo buildings');
+    demoNav.innerHTML = '<span>Try</span>';
+    for (const demo of ll97Demos) {
+      const button = document.createElement('button'); button.type = 'button';
+      button.textContent = demo.label; const kind = document.createElement('small'); kind.textContent = demo.kind; button.prepend(kind);
+      button.onclick = () => void openAddress(demo.address);
+      demoNav.append(button);
+    }
+    root.querySelector('.place-nav').after(demoNav);
+    // Sit just under the borough buttons, wherever the skin puts them.
+    const placeDemo = () => { const nav = root.querySelector('.place-nav').getBoundingClientRect(); demoNav.style.left = `${nav.left}px`; demoNav.style.top = `${nav.bottom + 8}px`; demoNav.style.maxWidth = `${Math.max(nav.width, 320)}px`; };
+    requestAnimationFrame(placeDemo); addEventListener('resize', placeDemo);
+  }
   for (const borough of BOROUGHS) {
     const button = document.createElement('button'); button.textContent = borough.name;
     button.dataset.borough = borough.name; button.onclick = () => visitBorough(borough);
