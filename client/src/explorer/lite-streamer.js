@@ -38,7 +38,42 @@ export class LiteStreamer {
     this.manifest = null; this.fetching = 0; this.queue = []; this.outstanding = 0;
     this.listeners = { add: [], remove: [] }; this.wanted = new Set(); this.cell = '';
     this.material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
-    this.roadMaterial = new THREE.LineBasicMaterial({ color: '#31505a' });
+    // Climate app: a light "architectural model" look (white blocks, thin outlines) with per-building tints.
+    this.light = typeof document !== 'undefined' && document.body.classList.contains('ll97-app');
+    this.roadMaterial = new THREE.LineBasicMaterial({ color: this.light ? '#d3cec4' : '#31505a' });
+    this.edgeMaterial = new THREE.LineBasicMaterial({ color: '#8f897f', transparent: true, opacity: .45 });
+    this.tints = new Map();   // record id -> [r, g, b] (linear); untinted buildings stay white
+  }
+  // Colour one building's triangles: walls shaded by orientation, roof a little lighter.
+  paint(tile, index) {
+    const { geometry, ranges } = tile.paintable, range = ranges[index], start = index ? ranges[index - 1].end : 0;
+    const colors = geometry.attributes.color, positions = geometry.attributes.position;
+    const tint = this.tints.get(range.record.id);
+    for (let t = start; t < range.end; t++) {
+      const i = t * 3;
+      const roof = positions.getY(i) === positions.getY(i + 1) && positions.getY(i + 1) === positions.getY(i + 2);
+      const shade = roof ? 1 : Math.abs(positions.getX(i) - positions.getX(i + 1)) > Math.abs(positions.getZ(i) - positions.getZ(i + 1)) ? .9 : .8;
+      const base = tint || [.96, .955, .945];
+      const rgb = roof ? base.map(v => Math.min(1, v * 1.04 + .02)) : base.map(v => v * shade);
+      for (let j = 0; j < 3; j++) colors.setXYZ(i + j, rgb[0], rgb[1], rgb[2]);
+    }
+    colors.needsUpdate = true;
+  }
+  /** Tint (or clear with null) buildings by record id; applies now if loaded, else when the tile arrives. */
+  setTints(entries) {
+    const touched = new Set();
+    for (const [id, rgb] of entries) { if (rgb) this.tints.set(id, rgb); else this.tints.delete(id); touched.add(id); }
+    for (const tile of this.tiles.values()) {
+      if (!tile.paintable) continue;
+      tile.paintable.ranges.forEach((range, index) => { if (touched.has(range.record.id)) this.paint(tile, index); });
+    }
+    this.invalidate();
+  }
+  /** Model buildings currently loaded, with their tile key. */
+  loadedRecords() {
+    const out = [];
+    for (const [key, tile] of this.tiles) if (tile.state === 'ready') for (const record of tile.data.selectableBuildings) out.push(record);
+    return out;
   }
   async init() {
     const response = await fetch('/tiles/manifest.json');
@@ -90,7 +125,6 @@ export class LiteStreamer {
       const { geometry, ranges } = pickingGeometry(records, origin);
       // Fixed per-face colors give depth without lights, shadow maps or shader effects.
       const positions = geometry.attributes.position, colors = new Float32Array(positions.count * 3);
-      const neutralCity = document.body.classList.contains('ll97-app');
       let buildingIndex = 0;
       for (let i = 0; i < positions.count; i += 3) {
         while (buildingIndex < ranges.length - 1 && i / 3 >= ranges[buildingIndex].end) buildingIndex++;
@@ -98,13 +132,18 @@ export class LiteStreamer {
         const roof = positions.getY(i) === positions.getY(i + 1) && positions.getY(i + 1) === positions.getY(i + 2);
         const shade = roof ? .65 : Math.abs(positions.getX(i) - positions.getX(i + 1)) > Math.abs(positions.getZ(i) - positions.getZ(i + 1)) ? .8 : 1;
         let rgb = roof ? [.27, .28, .29] : ['r', 'g', 'b'].map(key => ((facade?.[key] ?? 150) / 255) ** 2);
-        // Climate app: a neutral grey city, so red and green only ever mean "fined" and "under the limit".
-        if (neutralCity && !roof) { const l = .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2]; const g = .42 + l * .3; rgb = [g, g * 1.01, g * 1.04]; }
+
         for (let j = 0; j < 3; j++) colors.set(rgb.map(value => value * shade), (i + j) * 3);
       }
       geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
       const group = new THREE.Group(), mesh = new THREE.Mesh(geometry, this.material);
       group.position.set(origin[0], 0, origin[1]); group.add(mesh);
+      if (this.light) {
+        record.paintable = { geometry, ranges };
+        ranges.forEach((range, index) => this.paint(record, index));
+        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 30), this.edgeMaterial);
+        edges.renderOrder = 1; group.add(edges);
+      }
       const roadPositions = [], vertices = tile.S.roadVerts;
       if (vertices) for (const road of roadsOf(tile)) for (let i = 1; i < road.len; i++) {
         const a = (road.start + i - 1) * 3, b = (road.start + i) * 3;

@@ -40,7 +40,7 @@ body.ll97-app #explorer .brand span { color: #ff5a5f; }
 #ll97-profile .ll97-water-save { color: #7dc8ff; }
 
 /* Climate app: hide what only matters to the building-safety app. */
-body.ll97-app #explorer .map-caption span, body.ll97-app #explorer #building-location,
+body.ll97-app #explorer #building-location,
 body.ll97-app #explorer #model-profile details, body.ll97-app #explorer .attribution a[href="/?mode=simulation"],
 
 body.ll97-app #explorer .address-search [data-state="selected"] { display: none !important; }
@@ -91,3 +91,12 @@ html body.building-explorer #explorer #ll97-profile .ll97-grid { margin-top: 4px
 #ll97-memo .ll97-memo-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 18px; }
 #ll97-memo button { background: #111; color: #fff; border: 2px solid #fff; padding: 8px 16px; font-weight: 700; cursor: pointer; }
 #ll97-memo button:hover { background: #fff; color: #111; }
+
+/* Heat-map tags: "$427k | 370 Jay St" above the three biggest fines in view */
+#explorer .heat-tag { position: fixed; z-index: 1; transform: translate(-50%, calc(-100% - 6px)); display: flex; align-items: stretch;
+  padding: 0; border: 1px solid #2b2b2b; background: #fff; color: #1d1d1d; font: 600 13px/1 Helvetica, Arial, sans-serif; cursor: pointer;
+  pointer-events: auto; white-space: nowrap; box-shadow: 0 2px 6px #0002; }
+#explorer .heat-tag[hidden] { display: none; }
+#explorer .heat-tag b { background: #b3261e; color: #fff; padding: 6px 8px; font-weight: 700; }
+#explorer .heat-tag span { padding: 6px 9px; }
+html body.building-explorer #explorer .heat-tag, html body.building-explorer #explorer .heat-tag:hover { background: #fff; color: #1d1d1d; border-color: #2b2b2b; }

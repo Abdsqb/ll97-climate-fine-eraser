@@ -16,6 +16,7 @@ import { createSelectedDetail } from './selected-detail.js';
 import { createLl97Panel } from './ll97-panel.js';
 import ll97Demos from './ll97-demos.json';
 import { createClimateEffects } from './ll97-effects.js';
+import { createHeatmap } from './ll97-heatmap.js';
 import * as nycApi from './nyc-api.js';
 
 export const BOROUGHS = [
@@ -185,6 +186,8 @@ export function createExplorer({ engine, streamer }) {
     $('building-detail-retry').textContent = state.status === 'data-saver' ? 'Load surface texture' : 'Retry texture';
   } });
   $('building-detail-enabled').onchange = event => detail.setEnabled(event.target.checked);
+  // Clean model look in the climate app: plain blocks, no photo-textured facade on the selected building.
+  if (ll97App) { $('building-detail-enabled').checked = false; detail.setEnabled(false); }
   $('building-detail-retry').onclick = () => void detail.retry();
   $('building-close-up').onclick = () => {
     if (selected) { moveTo(selected.x, selected.z, selected.height, true, selected.baseY); setSheet(false); }
@@ -204,6 +207,13 @@ export function createExplorer({ engine, streamer }) {
   const effects = ll97App ? createClimateEffects({ scene: engine.scene, invalidate: () => engine.invalidate?.(),
     lowGpu: document.body.dataset.quality === 'low', reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches }) : null;
   let wasErased = false;
+  // Neighbourhood heat map: nearby LL84 filers tinted by their 2030 fine, top three labelled.
+  const heatmap = ll97App ? createHeatmap({ root, streamer, camera,
+    onPick: record => { select(record); moveTo(record.x, record.z, record.height, true, record.baseY); },
+    onSummary: ({ count, over }) => {
+      const line = root.querySelector('.map-caption span');
+      if (line) line.textContent = count ? `${format.format(count)} buildings file energy data · ${format.format(over)} over the 2030 limit` : 'Loading building energy data…';
+    } }) : null;
   const ll97 = createLl97Panel({ container: $('ll97-profile'), onValue: value => {
     fineTag = value;
     if (value?.erased && !wasErased) {
@@ -596,6 +606,7 @@ export function createExplorer({ engine, streamer }) {
   const projected = new THREE.Vector3();
   function update(dt) {
     effects?.update();
+    heatmap?.update(controls.target, selected?.id);
     if (flight) {
       const k = Math.min(1, (performance.now() - flight.start) / flight.duration);
       const e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
