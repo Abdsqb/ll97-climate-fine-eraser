@@ -43,3 +43,8 @@ client/public/data/hhp_p2/**
 
 # Production asset manifest build plugin
 !client/tools/releaseAssets.js
+
+# Climate fine AI route and Vite plugin
+!api/ll97-plan.js
+!server/ll97-plan.mjs
+!client/tools/ll97PlanApi.js

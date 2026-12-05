@@ -1,5 +1,5 @@
 #ll97-profile .ll97-status { color: #b6c8ca; }
-#ll97-profile .ll97-counter { text-align: center; margin: 10px 0 14px; padding: 16px 10px; border: 1px solid #ffffff1c; border-radius: 12px; background: #0b1d21; }
+#ll97-profile .ll97-counter { position: sticky; top: 0; z-index: 3; box-shadow: 0 6px 12px #0006; text-align: center; margin: 10px 0 14px; padding: 16px 10px; border: 1px solid #ffffff1c; border-radius: 12px; background: #0b1d21; }
 #ll97-profile .ll97-label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #9fb3b6; }
 #ll97-profile .ll97-big { font: 700 40px/1.1 ui-monospace, 'SF Mono', Menlo, monospace; color: #ff5a5f; margin: 6px 0 2px; letter-spacing: -.02em; transition: color .4s; }
 #ll97-profile .ll97-big.zero { color: #6fe39a; }
@@ -36,3 +36,11 @@ body.ll97-app #explorer #case-profile, body.ll97-app #explorer #building-summary
 body.ll97-app #explorer #save-building, body.ll97-app #explorer #storage-note, body.ll97-app #explorer #saved-section,
 body.ll97-app #explorer .map-tools a, body.ll97-app #explorer #case-pin { display: none !important; }
 body.ll97-app #explorer .brand span { color: #ff5a5f; }
+#ll97-profile .ll97-save { color: #6fe39a; }
+#ll97-profile .ll97-water-save { color: #7dc8ff; }
+
+/* Climate app: hide what only matters to the building-safety app. */
+body.ll97-app #explorer .map-caption span, body.ll97-app #explorer #building-location,
+body.ll97-app #explorer #model-profile details, body.ll97-app #explorer .attribution a[href="/?mode=simulation"],
+
+body.ll97-app #explorer .address-search [data-state="selected"] { display: none !important; }

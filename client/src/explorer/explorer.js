@@ -14,6 +14,7 @@ import { setupMobileUI } from './mobile-ui.js';
 import { getNearbyWork } from './adjacency.js';
 import { createSelectedDetail } from './selected-detail.js';
 import { createLl97Panel } from './ll97-panel.js';
+import * as nycApi from './nyc-api.js';
 
 export const BOROUGHS = [
   { name: 'Manhattan', place: 'Lower Manhattan', lon: -74.011, lat: 40.707 },
@@ -201,9 +202,10 @@ export function createExplorer({ engine, streamer }) {
     selectionMaterial.color.copy(fineGreen).lerp(fineRed, Math.min(1, Math.max(0, tone)));
     selectionMaterial.opacity = .55; engine.invalidate?.();
   } });
-  const connection = createBuildingConnection({ nearby: getNearbyWork, ...(ll97App ? { access: null } : {}),
+  const climateApi = { ...nycApi, getBuildingRecords: async bin => ({ bin: String(bin), retrievedAt: new Date().toISOString(), sections: [] }) };
+  const connection = createBuildingConnection({ nearby: ll97App ? null : getNearbyWork, ...(ll97App ? { access: null, api: climateApi } : {}),
     onState: state => {
-      livePanel.render(state);
+      if (!ll97App) livePanel.render(state);
       if (ll97App && state.identity?.bin) void ll97.show(state.identity);
       else if (state.status === 'idle') ll97.clear();
       if (selected && state.identity?.modelMatched && state.adjacency) {
@@ -374,14 +376,33 @@ export function createExplorer({ engine, streamer }) {
     $('place-caption').textContent = name;
     root.querySelectorAll('[data-borough]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.borough === borough)));
   }
+  // Cinematic camera: building moves fly in (eased arc) and then orbit slowly once; any input takes over.
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lowGpu = document.body.dataset.quality === 'low';
+  let flight = null, orbitUntil = 0;
+  function takeOver() {
+    if (flight) { controls.target.copy(flight.toT); camera.position.copy(flight.toP); flight = null; controls.update(); }
+    controls.autoRotate = false; engine.invalidate?.();
+  }
+  for (const type of ['pointerdown', 'wheel', 'touchstart']) canvas.addEventListener(type, takeOver, { passive: true });
+  window.addEventListener('keydown', takeOver);
   function moveTo(x, z, height = 0, close = false, baseY = 4, span = 0) {
     // Drain damping before a jump; the last drag must not carry into the destination.
     controls.enableDamping = false; controls.update(); controls.enableDamping = true;
+    controls.autoRotate = false;
     const radius = close ? Math.min(1100, Math.max(95, height * 1.8, span * 1.5)) : 680;
-    controls.target.set(x, close ? height * .35 + baseY : 20, z);
-    camera.position.set(x + radius * .65, controls.target.y + radius * .85, z + radius * .8);
+    const toT = new THREE.Vector3(x, close ? height * .35 + baseY : 20, z);
+    const toP = new THREE.Vector3(x + radius * .65, toT.y + radius * .85, z + radius * .8);
+    const fromP = camera.position.clone(), distance = fromP.distanceTo(toP);
+    if (!close || reduceMotion || distance < 1 || distance > 40000) {
+      flight = null;
+      controls.target.copy(toT); camera.position.copy(toP);
+    } else {
+      flight = { fromT: controls.target.clone(), fromP, toT, toP, start: performance.now(),
+        duration: lowGpu ? 1200 : Math.min(3200, 1600 + distance * .15), lift: Math.min(700, distance * .3), orbit: !lowGpu };
+    }
     controls.update(); engine.resetTemporal?.(); engine.invalidateFarShadow?.();
-    streamer.update(x, z); lastStatus = 0;
+    streamer.update(x, z); lastStatus = 0; engine.invalidate?.();
   }
   function visitBorough(borough) {
     pending = null; select(null); setPlace(borough.place, borough.name);
@@ -517,7 +538,7 @@ export function createExplorer({ engine, streamer }) {
   streamer.onTile((key, data) => {
     picker.addTile(key, data.selectableBuildings || []);
     const match = (data.selectableBuildings || []).find(r => caseForBuilding(r));
-    if (match) {
+    if (match && !ll97App) {
       caseRecord = match;
       if (caseMesh) { engine.scene.remove(caseMesh); caseMesh.geometry.dispose(); }
       caseMesh = highlight(match, flagActive ? caseMaterial : selectionMaterial);
@@ -535,6 +556,19 @@ export function createExplorer({ engine, streamer }) {
   window.addEventListener('city-asset-error', () => { optionalAssetFailed = true; notify('Some visual assets failed to load. Retry to restore missing details.', 12000); });
   const projected = new THREE.Vector3();
   function update(dt) {
+    if (flight) {
+      const k = Math.min(1, (performance.now() - flight.start) / flight.duration);
+      const e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      controls.target.lerpVectors(flight.fromT, flight.toT, e);
+      camera.position.lerpVectors(flight.fromP, flight.toP, e);
+      camera.position.y += Math.sin(Math.PI * k) * flight.lift;
+      engine.invalidate?.();
+      if (k === 1) {
+        if (flight.orbit) { controls.autoRotate = true; controls.autoRotateSpeed = 2; orbitUntil = performance.now() + 30000; }
+        flight = null;
+      }
+    }
+    if (controls.autoRotate) { engine.invalidate?.(); if (performance.now() > orbitUntil) controls.autoRotate = false; }
     controls.update(dt);
     if (pendingOfficial) {
       resolveOfficial();
@@ -568,6 +602,8 @@ export function createExplorer({ engine, streamer }) {
       // Sparse borough tiles do not need >4 nonempty tiles or 90 frames to dismiss the upstream loading screen.
       if ((picker.count > 0 && !engine.holdDraw) || failures > 0) { const loadingEl = document.getElementById('loading'); loadingEl.style.display = 'none'; loadingEl.style.opacity = '0'; }
     }
+    // While flying, stream the destination's tiles so the city is there on arrival.
+    if (flight) return { x: flight.toT.x, y: camera.position.y, z: flight.toT.z };
     return { x: controls.target.x, y: camera.position.y, z: controls.target.z };
   }
   renderSaved(); visitBorough(BOROUGHS[0]);

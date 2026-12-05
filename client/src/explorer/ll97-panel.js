@@ -97,8 +97,8 @@ export function createLl97Panel({ container, onTone = () => {} }) {
         <dl class="ll97-grid">
           <div><dt>Fine today (2024–29)</dt><dd class="ll97-today"></dd></div>
           <div><dt>Per apartment / month</dt><dd class="ll97-apt"></dd></div>
-          <div><dt>Water, gal / sq ft / yr</dt><dd class="ll97-water"></dd></div>
-          <div><dt>Upgrades selected</dt><dd class="ll97-cost"></dd></div>
+          <div><dt>Water use, gal / sq ft / yr</dt><dd class="ll97-water"></dd></div>
+          <div><dt>Cost of chosen upgrades</dt><dd class="ll97-cost"></dd></div>
         </dl>
         <div class="ll97-bar"><div class="ll97-fill"></div><div class="ll97-limit"></div></div>
         <p class="ll97-barcap"></p>
@@ -135,7 +135,7 @@ export function createLl97Panel({ container, onTone = () => {} }) {
 
   function renderPlan() {
     if (!plan || !building) return;
-    q('.ll97-src').textContent = plan.source === 'ai' ? `AI picks · ${plan.model}` : 'Recommended (most CO₂ cut per dollar)';
+    q('.ll97-src').textContent = plan.source === 'ai' ? `AI picks · ${plan.model}` : plan.warning || 'Recommended (most CO₂ cut per dollar). Add OPENAI_API_KEY for AI picks.';
     q('.ll97-summary').textContent = plan.summary || '';
     const list = q('.ll97-upgrades'); list.replaceChildren();
     const order = [...plan.selected, ...UPGRADES.map(u => u.id).filter(id => !plan.selected.includes(id))];
@@ -145,7 +145,7 @@ export function createLl97Panel({ container, onTone = () => {} }) {
       li.className = selected.has(id) ? 'on' : '';
       li.innerHTML = `<label><input type="checkbox"${selected.has(id) ? ' checked' : ''}><span class="ll97-name"></span>${picked ? '<span class="ll97-pick">PICK</span>' : ''}</label>
         <div class="ll97-why"></div>
-        <div class="ll97-nums"><span>${usd(impact.cost)}</span><span>−${num(impact.co2, 1)} t/yr</span><span>${impact.paybackYears ? `${num(impact.paybackYears, 1)} yr payback` : 'no payback'}</span></div>`;
+        <div class="ll97-nums"><span>Cost ${usd(impact.cost)}</span><span>−${num(impact.co2, 1)} t CO₂/yr</span>${impact.fineAvoided > 0 ? `<span class="ll97-save">cuts fine ${usd(impact.fineAvoided)}/yr</span>` : ''}${impact.waterSaved > 0 ? `<span class="ll97-water-save">saves ${num(impact.waterSaved * 1000)} gal/yr</span>` : ''}<span>${impact.paybackYears ? `${num(impact.paybackYears, 1)} yr payback` : 'no payback'}</span></div>`;
       li.querySelector('.ll97-name').textContent = upgrade.name;
       li.querySelector('.ll97-why').textContent = (picked && plan.reasons?.[id]) || upgrade.note;
       li.querySelector('input').onchange = event => {

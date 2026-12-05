@@ -47,7 +47,8 @@ if (explorer) {
   document.querySelector('#loading').append(hint);
 }
 // NYC Climate Fine Eraser is the default app on this 3D city; /?app=safe opens the original building-records explorer.
-if (explorer && url.searchParams.get('app') !== 'safe') {
+const climateApp = explorer && url.searchParams.get('app') !== 'safe';
+if (climateApp) {
   document.body.classList.add('ll97-app');
   document.title = 'NYC Climate Fine Eraser';
   document.querySelector('#loading h1').textContent = 'NYC Climate Fine Eraser';
@@ -86,7 +87,7 @@ if (!context) {
   // Do not import the simulation graph, facade shaders, models or textures in the default viewer.
   (assetSource ? import('three').then(({ DefaultLoadingManager }) => routeImages(DefaultLoadingManager)) : Promise.resolve())
     .then(() => import('./explorer/lite.js')).then(({ startLiteExplorer }) => startLiteExplorer(canvas, context))
-    .then(() => import('./explorer/signal-board.js'))
+    .then(() => climateApp ? import('./explorer/transit-skin.css') : import('./explorer/signal-board.js'))
     .catch(error => { console.error(error); fail('The map could not start. Check the city tiles and retry.'); });
 } else {
   context.getExtension('WEBGL_lose_context')?.loseContext();

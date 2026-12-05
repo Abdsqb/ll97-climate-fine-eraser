@@ -24,29 +24,60 @@ function profile(b) {
   };
 }
 
+let workingModel = null;   // a model this key has been seen to accept
+
+async function openaiError(response) {
+  try { const body = await response.json(); return body?.error?.message || `HTTP ${response.status}`; }
+  catch { return `HTTP ${response.status}`; }
+}
+
+// If the configured model is unavailable to this key, pick a general GPT model the key can list.
+async function fallbackModel(apiKey, fetchImpl, tried) {
+  const response = await fetchImpl('https://api.openai.com/v1/models', { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(15000) });
+  if (!response.ok) return null;
+  const ids = ((await response.json()).data || []).map(m => m.id).filter(id => /^(gpt|o\d)/.test(id) && !/(audio|realtime|image|tts|transcribe|search|codex|embedding|instruct|preview|\d{4}-\d{2}-\d{2})/.test(id) && !tried.has(id));
+  const rank = id => (/mini/.test(id) ? 0 : /nano/.test(id) ? 1 : 2);
+  ids.sort((a, b) => rank(a) - rank(b) || b.localeCompare(a, undefined, { numeric: true }));
+  return ids[0] || null;
+}
+
+async function askModel(model, building, apiKey, fetchImpl) {
+  const response = await fetchImpl(API_URL, {
+    method: 'POST', signal: AbortSignal.timeout(60000),
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model, store: false, max_output_tokens: 3000,
+      instructions: 'You are an NYC building decarbonization advisor. Choose upgrades ONLY from upgrade_options to bring the 2030 Local Law 97 fine to $0 at the lowest sensible cost. Never invent numbers; the app computes costs and savings. Reply with a JSON object only, no other text: {"selected": [ids in recommended order], "reasons": {"id": "one sentence on why it fits THIS building"}, "summary": "two short sentences"}.',
+      input: 'Building data as JSON. Return the plan as JSON.\n' + JSON.stringify(profile(building)),
+    }),
+  });
+  if (!response.ok) return { ok: false, status: response.status, message: await openaiError(response) };
+  const body = await response.json();
+  const text = (body.output || []).flatMap(item => item.content || []).filter(item => item.type === 'output_text').map(item => item.text).join('').trim();
+  const json = text.match(/\{[\s\S]*\}/);
+  if (!json) return { ok: false, status: 502, message: body.status === 'incomplete' ? 'model ran out of output tokens' : 'model returned no JSON' };
+  return { ok: true, out: JSON.parse(json[0]) };
+}
+
 /** The model picks upgrade ids and explains them; every number is computed by ll97.js. */
 export async function planUpgrades(building, { apiKey = process.env.OPENAI_API_KEY, model = process.env.OPENAI_MODEL || 'gpt-6-astra', fetchImpl = fetch } = {}) {
   if (!apiKey?.trim()) return rulePlan(building);
-  const response = await fetchImpl(API_URL, {
-    method: 'POST', signal: AbortSignal.timeout(45000),
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model, store: false, max_output_tokens: 900,
-      instructions: 'You are an NYC building decarbonization advisor. Choose upgrades ONLY from upgrade_options to bring the 2030 Local Law 97 fine to $0 at the lowest sensible cost. Never invent numbers; the app computes costs and savings. Reply with JSON only: {"selected": [ids in recommended order], "reasons": {"id": "one sentence on why it fits THIS building"}, "summary": "two short sentences"}.',
-      input: JSON.stringify(profile(building)),
-      text: { format: { type: 'json_object' } },
-    }),
-  });
-  if (!response.ok) throw Object.assign(new Error(`GPT service returned ${response.status}`), { status: 502 });
-  const body = await response.json();
-  const text = (body.output || []).flatMap(item => item.content || []).filter(item => item.type === 'output_text').map(item => item.text).join('').trim();
-  const out = JSON.parse(text);
+  let use = workingModel || model;
+  const tried = new Set([use]);
+  let result = await askModel(use, building, apiKey, fetchImpl);
+  if (!result.ok && [400, 403, 404].includes(result.status) && /model/i.test(result.message)) {
+    const next = await fallbackModel(apiKey, fetchImpl, tried);
+    if (next) { use = next; result = await askModel(use, building, apiKey, fetchImpl); }
+  }
+  if (!result.ok) throw Object.assign(new Error(`OpenAI ${result.status}: ${String(result.message).slice(0, 160)}`), { status: 502 });
+  workingModel = use;
+  const out = result.out;
   const valid = new Set(UPGRADES.map(u => u.id));
   const selected = (Array.isArray(out.selected) ? out.selected : []).filter(id => valid.has(id));
   if (!selected.length) return rulePlan(building);
   const reasons = {};
   for (const id of selected) if (typeof out.reasons?.[id] === 'string') reasons[id] = out.reasons[id].slice(0, 300);
-  return { source: 'ai', model, selected, reasons, summary: String(out.summary || '').slice(0, 600) };
+  return { source: 'ai', model: use, selected, reasons, summary: String(out.summary || '').slice(0, 600) };
 }
 
 function validBuilding(b) {

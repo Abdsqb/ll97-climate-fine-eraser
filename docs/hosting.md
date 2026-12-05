@@ -1,8 +1,7 @@
 # Vercel hosting
 
-The public site is https://nyc-building-watch.vercel.app/. Its project is `nyc-building-watch` in the
-`atrio23s-projects` Vercel scope. Hosting work and verification are tracked in
-the release-asset hosting design.
+NYC Climate Fine Eraser deploys to its own Vercel project, `nyc-climate-fine-eraser`.
+Do not deploy it over the older building-records site.
 
 ## Deployment
 
@@ -13,8 +12,8 @@ unfinished UI edits, local reports, photos, credentials, or downloaded city bank
 npm ci
 npm ci --prefix client
 VALDRADA_ASSET_REVISION=efff244716ac9c33d03ff01173185077740819c8 npm run build
-vercel link --yes --project nyc-building-watch --scope atrio23s-projects
-vercel deploy --prod --yes --scope atrio23s-projects
+vercel link --yes --project nyc-climate-fine-eraser
+vercel deploy --prod --yes
 ```
 
 `vercel.json` builds at the repository root with the same `VALDRADA_ASSET_REVISION`
