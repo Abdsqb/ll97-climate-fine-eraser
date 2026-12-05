@@ -116,7 +116,7 @@ html body.building-explorer #explorer #ll97-profile .ll97-upgrades li.on:hover {
 html body.building-explorer #explorer #ll97-profile .ll97-upgrades label { gap: 10px; }
 html body.building-explorer #explorer #ll97-profile .ll97-icon { width: 18px; height: 18px; flex: none; fill: none; stroke: #9fb3b6; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 html body.building-explorer #explorer #ll97-profile li.on .ll97-icon { stroke: #6fe39a; }
-html body.building-explorer #explorer #ll97-profile .ll97-pick { margin-left: auto; padding: 2px 6px; background: #e2c17326; font-size: 10.5px; letter-spacing: .02em; font-weight: 600; }
+html body.building-explorer #explorer #ll97-profile .ll97-pick { margin-left: auto; padding: 2px 6px; background: #e2c17326; font-size: 10.5px; letter-spacing: .02em; font-weight: 600; white-space: nowrap; flex: none; }
 html body.building-explorer #explorer #ll97-profile .ll97-added { background: #7dc8ff22; }
 html body.building-explorer #explorer #ll97-profile .ll97-switch { appearance: none; -webkit-appearance: none; margin: 0 0 0 auto; flex: none; position: relative; width: 34px; height: 20px;
   border: 1px solid #ffffff59; background: #ffffff1a; cursor: pointer; transition: background .2s; }
