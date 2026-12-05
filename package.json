@@ -1,0 +1,32 @@
+{
+  "name": "valdrada",
+  "version": "0.7.1",
+  "private": true,
+  "description": "NYC Climate Fine Eraser: see any NYC building's Local Law 97 climate fine in 3D and plan the upgrades that erase it. Built on Valdrada.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "test": "npm --prefix client test",
+    "test:explorer": "node client/tools/tests/explorer.mjs",
+    "assets": "python3 tools/explorer-assets.py",
+    "refresh:case": "python3 tools/explorer-case.py",
+    "test:browser": "node tools/explorer-browser.mjs",
+    "test:addresses": "node --test client/tools/tests/address*.mjs client/tools/tests/identity.mjs client/tools/tests/connection*.mjs client/tools/tests/nyc-api.mjs client/tools/tests/record-pages.mjs",
+    "test:ratings": "node --test client/tools/tests/rating.mjs client/tools/tests/adjacency.mjs",
+    "test:gpt": "node --test server/tests/building-summary.mjs",
+    "assets:test": "node client/tools/fetch-test-tiles.mjs",
+    "test:records": "node --test client/tools/tests/nyc-api.mjs client/tools/tests/record-summary.mjs client/tools/tests/building-review.mjs",
+    "audit:addresses": "node tools/address-coverage.mjs"
+  },
+  "dependencies": {
+    "n8ao": "^2.0.1",
+    "playwright": "^1.62.1",
+    "postprocessing": "^6.39.4",
+    "three": "^0.185.1"
+  },
+  "devDependencies": {
+    "ffmpeg-static": "^5.3.0"
+  }
+}

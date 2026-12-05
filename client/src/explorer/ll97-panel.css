@@ -1,0 +1,38 @@
+#ll97-profile .ll97-status { color: #b6c8ca; }
+#ll97-profile .ll97-counter { text-align: center; margin: 10px 0 14px; padding: 16px 10px; border: 1px solid #ffffff1c; border-radius: 12px; background: #0b1d21; }
+#ll97-profile .ll97-label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #9fb3b6; }
+#ll97-profile .ll97-big { font: 700 40px/1.1 ui-monospace, 'SF Mono', Menlo, monospace; color: #ff5a5f; margin: 6px 0 2px; letter-spacing: -.02em; transition: color .4s; }
+#ll97-profile .ll97-big.zero { color: #6fe39a; }
+#ll97-profile .ll97-erased { display: none; color: #6fe39a; font-weight: 700; letter-spacing: .18em; font-size: 12px; }
+#ll97-profile .ll97-big.zero + .ll97-erased { display: block; }
+#ll97-profile .ll97-was { color: #9fb3b6; font-size: 12px; margin-top: 2px; }
+#ll97-profile .ll97-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+#ll97-profile .ll97-grid div { background: #ffffff0a; border-radius: 8px; padding: 8px 10px; }
+#ll97-profile .ll97-grid dt { font-size: 11px; color: #9fb3b6; }
+#ll97-profile .ll97-grid dd { margin: 2px 0 0; font: 600 15px ui-monospace, 'SF Mono', Menlo, monospace; }
+#ll97-profile .ll97-bar { position: relative; height: 12px; border-radius: 6px; background: #ffffff12; margin-top: 14px; overflow: hidden; }
+#ll97-profile .ll97-fill { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #ff5a5f55, #ff5a5f); transition: width .6s ease; }
+#ll97-profile .ll97-fill.ok { background: linear-gradient(90deg, #6fe39a55, #6fe39a); }
+#ll97-profile .ll97-limit { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; }
+#ll97-profile .ll97-barcap, #ll97-profile .ll97-meta { font-size: 11px; color: #9fb3b6; margin: 5px 0 0; }
+#ll97-profile .ll97-air { margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; background: #6fe39a1c; border: 1px solid #6fe39a55; color: #6fe39a; }
+#ll97-profile .ll97-plan { margin-top: 14px; }
+#ll97-profile .ll97-plan-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+#ll97-profile .ll97-src { font-size: 11px; color: #e2c173; letter-spacing: .04em; }
+#ll97-profile .ll97-plan-head button { font-size: 11px; padding: 4px 9px; }
+#ll97-profile .ll97-summary { margin: 8px 0; }
+#ll97-profile .ll97-upgrades { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+#ll97-profile .ll97-upgrades li { border: 1px solid #ffffff1c; border-radius: 9px; padding: 8px 10px; transition: border-color .2s; }
+#ll97-profile .ll97-upgrades li.on { border-color: #6fe39a; background: #6fe39a10; }
+#ll97-profile .ll97-upgrades label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; }
+#ll97-profile .ll97-pick { margin-left: auto; font-size: 10px; color: #e2c173; letter-spacing: .06em; }
+#ll97-profile .ll97-why { font-size: 11px; color: #9fb3b6; margin: 3px 0 4px 24px; }
+#ll97-profile .ll97-nums { display: flex; gap: 10px; flex-wrap: wrap; margin-left: 24px; font: 11px ui-monospace, 'SF Mono', Menlo, monospace; color: #d6e2e3; }
+#ll97-profile .ll97-note { font-size: 10.5px; color: #8aa0a3; margin-top: 12px; }
+
+/* Climate app (default page): same 3D city, only the climate-fine panel. */
+body.ll97-app #explorer .header-actions, body.ll97-app #explorer #structural-profile, body.ll97-app #explorer #live-profile,
+body.ll97-app #explorer #case-profile, body.ll97-app #explorer #building-summary, body.ll97-app #explorer #review-rating,
+body.ll97-app #explorer #save-building, body.ll97-app #explorer #storage-note, body.ll97-app #explorer #saved-section,
+body.ll97-app #explorer .map-tools a, body.ll97-app #explorer #case-pin { display: none !important; }
+body.ll97-app #explorer .brand span { color: #ff5a5f; }
