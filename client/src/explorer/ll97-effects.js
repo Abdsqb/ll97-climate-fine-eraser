@@ -4,7 +4,12 @@
 import * as THREE from 'three';
 import { pickingGeometry } from './picking.js';
 
-const RED = new THREE.Color(0xd62828), GREEN = new THREE.Color(0x3ddc84);
+const RED = new THREE.Color(0xd62828), AMBER = new THREE.Color(0xf59e0b), GREEN = new THREE.Color(0x3ddc84);
+
+/** Fine colour: green only once the fine is $0; otherwise amber (almost there) blending to red (full fine). */
+export function toneColor(target, tone) {
+  return tone <= 0 ? target.copy(GREEN) : target.copy(AMBER).lerp(RED, Math.min(1, tone));
+}
 
 export function createClimateEffects({ scene, invalidate = () => {}, reduceMotion = false }) {
   // Light, paper-like backdrop (architectural-model look); distant blocks fade into it.
@@ -40,7 +45,7 @@ export function createClimateEffects({ scene, invalidate = () => {}, reduceMotio
   // tone: 1 = full 2030 fine … 0 = erased; null = no LL97 data (outline hidden).
   function setTone(next) {
     tone = next;
-    edgeMaterial.color.copy(GREEN).lerp(RED, Math.min(1, Math.max(0, next ?? 0)));
+    toneColor(edgeMaterial.color, Math.max(0, next ?? 0));
     if (edges) edges.visible = next != null;
     invalidate();
   }

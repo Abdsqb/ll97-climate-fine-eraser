@@ -39,6 +39,18 @@ export async function fetchLl84({ bin, bbl }, { signal } = {}) {
 const usd = value => value == null ? '—' : '$' + Math.round(value).toLocaleString('en-US');
 const num = (value, digits = 0) => value == null ? '—' : Number(value).toLocaleString('en-US', { maximumFractionDigits: digits });
 
+// Small line icons for the upgrade rows (24×24, stroke = currentColor).
+const ICON_PATHS = {
+  led: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z',
+  retrocx: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4',
+  envelope: 'M3 11l9-7 9 7M5 10v10h14V10M9 20v-6h6v6',
+  heatpump: 'M4 8h11a3 3 0 1 0-3-3M4 12h15a3 3 0 1 1-3 3M4 16h7',
+  hpwh: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z',
+  solar: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
+  lowflow: 'M4 4h8a4 4 0 0 1 4 4v2M16 10h-2M7 14v1M10 16v1M13 14v1M7 19v1M13 19v1',
+};
+const icon = id => `<svg class="ll97-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON_PATHS[id] || ICON_PATHS.retrocx}"/></svg>`;
+
 /**
  * LL97 climate-fine panel for the selected building.
  * onTone(t) recolours the 3D selection: t = 1 full fine (red) … 0 erased (green); null = no LL97 data.
@@ -98,15 +110,15 @@ export function createLl97Panel({ container, onTone = () => {}, onValue = () => 
     if (!q('.ll97-big')) {
       set(`
         <div class="eyebrow">LL97 climate fine · ${b.year ? `LL84 report ${b.year}` : 'LL84'}</div>
-        <div class="ll97-counter"><div class="ll97-label">Yearly fine from 2030</div><div class="ll97-big">$0</div><div class="ll97-erased">FINE ERASED</div><div class="ll97-was"></div></div>
+        <div class="ll97-counter"><div class="ll97-label">Yearly fine from 2030</div><div class="ll97-big">$0</div><div class="ll97-erased">FINE ERASED</div><div class="ll97-was"></div>
+          <div class="ll97-bar"><div class="ll97-fill"></div><div class="ll97-limit"></div></div>
+          <p class="ll97-barcap"><span class="ll97-em"></span><span class="ll97-lim"></span></p></div>
         <dl class="ll97-grid">
           <div><dt>Fine today (2024–29)</dt><dd class="ll97-today"></dd></div>
           <div><dt>Per apartment / month</dt><dd class="ll97-apt"></dd></div>
           <div><dt>Water use, gal / sq ft / yr</dt><dd class="ll97-water"></dd></div>
           <div><dt>Cost of chosen upgrades</dt><dd class="ll97-cost"></dd></div>
         </dl>
-        <div class="ll97-bar"><div class="ll97-fill"></div><div class="ll97-limit"></div></div>
-        <p class="ll97-barcap"></p>
         <p class="ll97-meta"></p>
         <p class="ll97-air" hidden>Cleaner air: no more gas or oil burned on site.</p>
         <div class="ll97-plan"><div class="ll97-plan-head"><span class="ll97-src">Picking upgrades…</span><span><button type="button" class="ll97-apply">Apply plan</button> <button type="button" class="ll97-clear">Clear</button></span></div>
@@ -135,11 +147,15 @@ export function createLl97Panel({ container, onTone = () => {}, onValue = () => 
     if (!noLimit) {
       const em = a.after2030.emissions, lim = a.after2030.limit, scale = Math.max(em, lim, a.fine2030.emissions) * 1.05;
       q('.ll97-fill').style.width = `${(em / scale) * 100}%`;
-      q('.ll97-fill').classList.toggle('ok', em <= lim);
       q('.ll97-limit').style.left = `${(lim / scale) * 100}%`;
-      q('.ll97-barcap').textContent = `2030 emissions ${num(em)} t CO₂e · limit ${num(lim)} t (line)`;
+      q('.ll97-em').textContent = `${num(em)} t CO₂e in 2030`;
+      q('.ll97-lim').textContent = `limit ${num(lim)} t`;
     }
+    q('.ll97-bar').hidden = q('.ll97-barcap').hidden = noLimit;
     const before = a.fine2030.fine ?? 0;
+    // One colour rule for the counter, bar, map tag and building: red, amber once under half, green only at $0.
+    const stage = noLimit ? '' : target === 0 ? 'ok' : before > 0 && target / before < .5 ? 'close' : 'far';
+    q('.ll97-counter').dataset.stage = stage;
     onTone(noLimit ? null : before > 0 ? target / before : 0);
   }
 
@@ -147,10 +163,10 @@ export function createLl97Panel({ container, onTone = () => {}, onValue = () => 
     if (!plan || !building) return;
     const src = q('.ll97-src');
     const quota = /\b429\b|quota|credits/i.test(plan.warning || '');
-    src.textContent = plan.source === 'ai' ? `AI picks · ${plan.model}`
-      : plan.warning ? (quota ? 'AI picks paused (AI account out of credit) · showing recommended upgrades' : 'AI picks unavailable · showing recommended upgrades')
-      : 'Recommended upgrades (most CO₂ cut per dollar)';
-    src.title = plan.warning || '';   // full error on hover, kept off the demo screen
+    // Keep model names and account errors off the demo screen; they stay in the tooltip and the console.
+    src.textContent = plan.source === 'ai' ? 'AI plan' : 'Recommended plan';
+    src.title = plan.source === 'ai' ? `Picked by ${plan.model}; every number is calculated by the app.`
+      : plan.warning ? `AI unavailable${quota ? ' (out of credit)' : ''}: upgrades ranked by CO₂ cut per dollar. ${plan.warning}` : 'Upgrades ranked by CO₂ cut per dollar.';
     if (plan.warning) console.warn('[LL97 AI]', plan.warning);
     q('.ll97-summary').textContent = plan.summary || '';
     // The AI's sentence is checked against the app's own math, so text and counter never disagree on screen.
@@ -166,20 +182,24 @@ export function createLl97Panel({ container, onTone = () => {}, onValue = () => 
       const li = document.createElement('li');
       li.className = selected.has(id) ? 'on' : '';
       const added = plan.added?.includes(id);
-      const tag = added ? '<span class="ll97-pick ll97-added">ADDED TO REACH $0</span>' : picked ? `<span class="ll97-pick">${plan.source === 'ai' ? 'AI PICK' : 'PICK'}</span>` : '';
+      const tag = added ? '<span class="ll97-pick ll97-added">Added to reach $0</span>' : picked ? `<span class="ll97-pick">${plan.source === 'ai' ? 'AI pick' : 'Pick'}</span>` : '';
       const energy = impact.energySaved >= 0 ? `saves ${usd(impact.energySaved)}/yr on energy` : `adds ${usd(-impact.energySaved)}/yr to energy bills`;
       const water = upgrade.id === 'lowflow' ? (impact.waterSaved > 0 ? `<span class="ll97-water-save">saves ${num(impact.waterSaved * 1000)} gal water/yr (${usd(impact.waterBillSaved)})</span>` : '<span class="ll97-muted">water saved: building does not report water use</span>') : '';
-      li.innerHTML = `<label><input type="checkbox"${selected.has(id) ? ' checked' : ''}><span class="ll97-name"></span>${tag}</label>
+      li.innerHTML = `<label>${icon(id)}<span class="ll97-name"></span>${tag}<input type="checkbox" role="switch" class="ll97-switch"${selected.has(id) ? ' checked' : ''}></label>
         <div class="ll97-why"></div>
         <div class="ll97-nums"><span>Cost ${usd(impact.cost)}</span><span>−${num(impact.co2, 1)} t CO₂/yr</span><span>${impact.paybackYears ? `${num(impact.paybackYears, 1)} yr payback` : 'no payback from savings'}</span></div>
         <div class="ll97-nums"><span class="${impact.energySaved >= 0 ? 'll97-save' : 'll97-cost-up'}">${energy}</span><span class="ll97-save">+ ${usd(Math.max(0, impact.fineAvoided))}/yr in fines</span>${water}</div>`;
       li.querySelector('.ll97-name').textContent = upgrade.name;
       li.querySelector('.ll97-why').textContent = (picked && plan.reasons?.[id]) || upgrade.note;
       if (added && !plan.reasons?.[id]) li.querySelector('.ll97-why').textContent = `${upgrade.note} Added by the app because the picks alone did not reach $0.`;
-      li.querySelector('input').onchange = event => {
-        if (event.target.checked) selected.add(id); else selected.delete(id);
-        li.classList.toggle('on', event.target.checked); render();
+      const input = li.querySelector('input');
+      input.setAttribute('aria-label', upgrade.name);
+      input.onchange = () => {
+        if (input.checked) selected.add(id); else selected.delete(id);
+        li.classList.toggle('on', input.checked); render();
       };
+      // The whole card toggles, not just the switch (the label already handles its own row).
+      li.onclick = event => { if (!event.target.closest('label')) { input.checked = !input.checked; input.onchange(); } };
       list.append(li);
     }
   }

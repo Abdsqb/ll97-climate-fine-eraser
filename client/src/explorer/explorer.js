@@ -15,8 +15,19 @@ import { getNearbyWork } from './adjacency.js';
 import { createSelectedDetail } from './selected-detail.js';
 import { createLl97Panel } from './ll97-panel.js';
 import ll97Demos from './ll97-demos.json';
-import { createClimateEffects } from './ll97-effects.js';
+import { createClimateEffects, toneColor } from './ll97-effects.js';
 import { createHeatmap } from './ll97-heatmap.js';
+
+// GeoSearch labels arrive as "370 JAY STREET, Brooklyn, NY, USA"; the climate app shows "370 Jay St, Brooklyn".
+const STREET_WORDS = { STREET: 'St', AVENUE: 'Ave', BOULEVARD: 'Blvd', PLACE: 'Pl', ROAD: 'Rd', DRIVE: 'Dr', PARKWAY: 'Pkwy', LANE: 'Ln', TERRACE: 'Ter', COURT: 'Ct' };
+export function prettyAddress(label) {
+  if (!label) return label;
+  const parts = String(label).split(',').map(p => p.trim()).filter(p => p && !/^(USA|NY|New York)$/i.test(p));
+  if (!parts.length) return label;
+  parts[0] = parts[0].split(/\s+/).map(word => STREET_WORDS[word.toUpperCase()]
+    || (/^\d/.test(word) ? word.toLowerCase() : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())).join(' ');
+  return parts.join(', ');
+}
 import * as nycApi from './nyc-api.js';
 
 export const BOROUGHS = [
@@ -202,7 +213,7 @@ export function createExplorer({ engine, streamer }) {
       engine.invalidate?.();
     } });
   // LL97: red = full 2030 fine, green = erased; the selected 3D building recolours as upgrades are toggled.
-  const fineRed = new THREE.Color(0xff395a), fineGreen = new THREE.Color(0x3ddc84);
+  const nice = label => ll97App ? prettyAddress(label) : label;
   let fineTag = null;   // { shown, erased, before } from the LL97 panel, drawn above the selected building
   const effects = ll97App ? createClimateEffects({ scene: engine.scene, invalidate: () => engine.invalidate?.(),
     lowGpu: document.body.dataset.quality === 'low', reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches }) : null;
@@ -227,11 +238,12 @@ export function createExplorer({ engine, streamer }) {
     tag.querySelector('.fine-tag-value').textContent = value.erased ? 'FINE ERASED' : `$${Math.round(value.shown).toLocaleString('en-US')} / yr`;
     tag.querySelector('.fine-tag-label').textContent = value.erased ? `was $${Math.round(value.before).toLocaleString('en-US')} / yr` : value.before > 0 ? 'LL97 fine from 2030' : 'Under the 2030 limit';
     tag.classList.toggle('clear', !value.erased && value.before === 0);
+    tag.classList.toggle('amber', !value.erased && value.before > 0 && value.shown / value.before < .5);
     engine.invalidate?.();
   }, onTone: tone => {
     effects?.setTone(tone);
     if (tone == null) { selectionMaterial.color.set(ratingColor); selectionMaterial.opacity = .32; engine.invalidate?.(); return; }
-    selectionMaterial.color.copy(fineGreen).lerp(fineRed, Math.min(1, Math.max(0, tone)));
+    toneColor(selectionMaterial.color, Math.max(0, tone));
     selectionMaterial.opacity = .55; engine.invalidate?.();
   } });
   const climateApi = { ...nycApi, getBuildingRecords: async bin => ({ bin: String(bin), retrievedAt: new Date().toISOString(), sections: [] }) };
@@ -250,7 +262,7 @@ export function createExplorer({ engine, streamer }) {
     onIdentity: identity => {
       if (selected && identity.modelMatched) {
         labels.set(selected.id, identity.label);
-        $('building-title').textContent = identity.label;
+        $('building-title').textContent = nice(identity.label);
         renderSaved();
       }
     },
@@ -372,8 +384,8 @@ export function createExplorer({ engine, streamer }) {
     $('intro').hidden = true; $('profile').hidden = false; $('model-profile').hidden = true;
     $('structural-profile').hidden = true; $('case-profile').hidden = true; $('live-profile').hidden = false;
     root.dataset.panelExpanded = 'true'; root.dataset.hasSelection = 'true';
-    setPlace(address.label || `NYC building ${address.bin}`, '');
-    $('sheet-title').textContent = address.label || `NYC building ${address.bin}`;
+    setPlace(nice(address.label) || `NYC building ${address.bin}`, '');
+    $('sheet-title').textContent = nice(address.label) || `NYC building ${address.bin}`;
     $('sheet-hint').textContent = 'Address records';
     if (!/^[1-5]\d{6}$/.test(String(address.bin || ''))) {
       if (Number.isFinite(address.lon) && Number.isFinite(address.lat)) moveTo(...project(address.lon, address.lat), 15, true);
