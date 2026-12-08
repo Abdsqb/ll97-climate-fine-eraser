@@ -184,6 +184,32 @@ export class LiteStreamer {
     }
     this.invalidate();
   }
+  /** A stand-alone copy of one building's geometry (centred on its own x/z), coloured like the map, for the focus view. */
+  buildingCopy(record) {
+    const { geometry, ranges } = pickingGeometry([record], [record.x, record.z]);
+    geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geometry.attributes.position.count * 3), 3));
+    if (this.facades) addFacadeAttributes(geometry, ranges);
+    this.paint({ paintable: { geometry, ranges } }, 0);
+    return geometry;
+  }
+  /** Hide one building in its tile while its focus copy floats above (null shows it again). */
+  setHidden(record) {
+    if (this.hidden) {
+      const { tile, index, start, saved } = this.hidden, positions = tile.paintable.geometry.attributes.position;
+      positions.array.set(saved, start); positions.needsUpdate = true; this.hidden = null;
+      this.paint(tile, index);   // tints applied while hidden were painted on collapsed triangles
+    }
+    if (record) for (const tile of this.tiles.values()) {
+      const ranges = tile.paintable?.ranges, index = ranges ? ranges.findIndex(r => r.record.id === record.id) : -1;
+      if (index < 0) continue;
+      const positions = tile.paintable.geometry.attributes.position;
+      const start = (index ? ranges[index - 1].end : 0) * 9, end = ranges[index].end * 9;
+      this.hidden = { tile, index, start, saved: positions.array.slice(start, end) };
+      positions.array.fill(0, start, end); positions.needsUpdate = true;   // degenerate triangles draw nothing
+      break;
+    }
+    this.invalidate();
+  }
   /** Model buildings currently loaded, with their tile key. */
   loadedRecords() {
     const out = [];

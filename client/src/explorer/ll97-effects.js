@@ -22,7 +22,7 @@ export function createClimateEffects({ scene, invalidate = () => {}, reduceMotio
   const ring = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 72), ringMaterial);
   ring.rotation.x = -Math.PI / 2; ring.visible = false; group.add(ring);
 
-  let target = null, edges = null, tone = null, erasedAt = -1e9;
+  let target = null, edges = null, tone = null, erasedAt = -1e9, lift = 0, focused = false;
 
   function detach() {
     if (edges) { group.remove(edges); edges.geometry.dispose(); edges = null; }
@@ -38,7 +38,7 @@ export function createClimateEffects({ scene, invalidate = () => {}, reduceMotio
     const { geometry } = pickingGeometry([record], [record.x, record.z]);
     edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 25), edgeMaterial);
     geometry.dispose();
-    edges.position.set(record.x, .2, record.z); edges.renderOrder = 12; edges.visible = tone != null;
+    edges.position.set(record.x, .2 + lift, record.z); edges.renderOrder = focused ? 54 : 12; edges.visible = tone != null;
     group.add(edges); invalidate();
   }
 
@@ -66,12 +66,19 @@ export function createClimateEffects({ scene, invalidate = () => {}, reduceMotio
     if (target && k >= 0 && k < 1) {
       const radius = Math.max(20, Math.sqrt(target.footprintArea || 400)) * (.8 + 3.2 * k);
       ring.visible = true; ring.scale.setScalar(radius);
-      ring.position.set(target.x, (target.baseY ?? 0) + target.height + 1, target.z);
+      ring.position.set(target.x, (target.baseY ?? 0) + target.height + 1 + lift, target.z);
       ringMaterial.opacity = 1 - k; active = true;
     } else ring.visible = false;
     if (active) invalidate();
     return active;
   }
 
-  return { attach, detach, setTone, erased, update };
+  // Focus view: the outline rises with the lifted building and draws over the dimmed city.
+  function setLift(next, isFocused) {
+    lift = next; focused = isFocused;
+    if (edges) { edges.position.y = .2 + lift; edges.renderOrder = focused ? 54 : 12; }
+    ring.renderOrder = focused ? 54 : 0;
+  }
+
+  return { attach, detach, setTone, erased, update, setLift };
 }

@@ -130,3 +130,7 @@ html body.building-explorer #explorer #ll97-profile .ll97-why, html body.buildin
 @media (prefers-reduced-motion: reduce) { #ll97-profile .ll97-switch, html body.building-explorer #explorer #ll97-profile .ll97-switch::after { transition: none; } }
 /* The panel already names the selected building; the map caption would only be clipped behind it. */
 body.ll97-app #explorer[data-has-selection="true"] .map-caption { display: none; }
+/* Focus view: the selected building's fine tag stays bright and lifted; other map labels fade with the dimmed city. */
+#explorer .heat-tag, #explorer #case-pin { transition: opacity .4s ease; }
+#explorer[data-focus="true"] .heat-tag, #explorer[data-focus="true"] #case-pin { opacity: .25; }
+#explorer[data-focus="true"] .fine-tag { box-shadow: 0 12px 32px rgba(0, 0, 0, .5); }

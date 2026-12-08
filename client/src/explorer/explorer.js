@@ -16,6 +16,7 @@ import { createSelectedDetail } from './selected-detail.js';
 import { createLl97Panel } from './ll97-panel.js';
 import ll97Demos from './ll97-demos.json';
 import { createClimateEffects, toneColor } from './ll97-effects.js';
+import { createFocus } from './focus.js';
 import { createHeatmap } from './ll97-heatmap.js';
 
 // GeoSearch labels arrive as "370 JAY STREET, Brooklyn, NY, USA"; the climate app shows "370 Jay St, Brooklyn".
@@ -217,6 +218,9 @@ export function createExplorer({ engine, streamer }) {
   let fineTag = null;   // { shown, erased, before } from the LL97 panel, drawn above the selected building
   const effects = ll97App ? createClimateEffects({ scene: engine.scene, invalidate: () => engine.invalidate?.(),
     lowGpu: document.body.dataset.quality === 'low', reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches }) : null;
+  // Focus view: the selected building lifts with its outline and fine tag while the rest of the city dims (?focus=0 off).
+  const focus = ll97App && new URLSearchParams(location.search).get('focus') !== '0' && streamer.buildingCopy
+    ? createFocus({ scene: engine.scene, streamer, invalidate: () => engine.invalidate?.(), reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches }) : null;
   let wasErased = false;
   // Neighbourhood heat map: nearby LL84 filers tinted by their 2030 fine, top three labelled.
   const heatmap = ll97App ? createHeatmap({ root, streamer, camera,
@@ -317,7 +321,7 @@ export function createExplorer({ engine, streamer }) {
   }
 
   function clearHighlight() {
-    effects?.detach();
+    effects?.detach(); effects?.setLift(0, false); focus?.detach(); root.dataset.focus = 'false';
     if (selectionMesh) { engine.scene.remove(selectionMesh); selectionMesh.geometry.dispose(); selectionMesh = null; }
   }
   function highlight(record, material) {
@@ -365,6 +369,7 @@ export function createExplorer({ engine, streamer }) {
     $('no-safety').textContent = 'Nearby permits are context, not proof of active or unsafe work. Current façade condition and active vacate/stop-work order feeds are not connected. Unknown does not mean safe.';
     selectionMesh = highlight(record, matchedCase && flagActive ? caseMaterial : selectionMaterial);
     effects?.attach(record);
+    if (focus) { focus.attach(record); root.dataset.focus = 'true'; selectionMesh.renderOrder = 53; }
     renderSaved();
     if (matchedCase) {
       // Fetch current records separately from the dated HPD/news case snapshot.
@@ -617,6 +622,8 @@ export function createExplorer({ engine, streamer }) {
   window.addEventListener('city-asset-error', () => { optionalAssetFailed = true; notify('Some visual assets failed to load. Retry to restore missing details.', 12000); });
   const projected = new THREE.Vector3();
   function update(dt) {
+    const lift = focus?.update() || 0;
+    if (focus?.active) { effects?.setLift(lift, true); if (selectionMesh) selectionMesh.position.y = .12 + lift; }
     effects?.update();
     heatmap?.update(controls.target, selected?.id);
     if (flight) {
@@ -668,10 +675,14 @@ export function createExplorer({ engine, streamer }) {
     // Fine tag: pinned above the selected building's roof, hidden when off screen or behind the camera.
     const tag = $('fine-tag');
     if (fineTag && selected) {
-      const top = new THREE.Vector3(selected.x, (selected.baseY ?? 0) + selected.height + 6, selected.z).project(camera);
-      const px = (top.x + 1) * innerWidth / 2, py = (1 - top.y) * innerHeight / 2;
-      // Stay clear of the header, search box and address card along the top of the screen.
-      const visible = top.z < 1 && Math.abs(top.x) < 1.1 && top.y < 1.1 && py > 260 && py < innerHeight - 40;
+      const lift = focus?.lift || 0, bottom = (selected.baseY ?? 0) + lift;
+      const top = new THREE.Vector3(selected.x, bottom + selected.height + 6, selected.z).project(camera);
+      const base = new THREE.Vector3(selected.x, bottom, selected.z).project(camera);
+      const px = (top.x + 1) * innerWidth / 2, roofY = (1 - top.y) * innerHeight / 2, baseY = (1 - base.y) * innerHeight / 2;
+      // Stay clear of the header, search box and address card along the top of the screen: when the roof is up there,
+      // the tag rides down onto the building's upper face (as long as some of the building shows below it).
+      const py = Math.max(roofY, 260);
+      const visible = top.z < 1 && base.z < 1 && Math.abs(top.x) < 1.1 && py < innerHeight - 40 && baseY > py + 30;
       tag.hidden = !visible;
       if (visible) { tag.style.left = `${px}px`; tag.style.top = `${py}px`; }
     } else tag.hidden = true;

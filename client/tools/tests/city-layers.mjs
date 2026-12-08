@@ -52,3 +52,10 @@ assert.ok(west < east && south < north && Math.abs(north - 40.7831) < 1e-6, 'til
 assert.ok(Math.abs(imageW / imageH - (east - west) / (north - south)) < .01, 'image aspect matches the box');
 assert.equal(url.searchParams.get('imageSR'), '4326');
 console.log('trees and aerial: ok');
+
+// Focus view: a building rises about an eighth of its height, never less than 8 m or more than 30 m.
+const { liftFor, FOCUS_ORDER } = await import('../../src/explorer/focus.js');
+assert.equal(liftFor(20), 8); assert.equal(liftFor(100), 12); assert.equal(liftFor(500), 30); assert.equal(liftFor(undefined), 8);
+assert.ok(FOCUS_ORDER.veil < FOCUS_ORDER.shadow && FOCUS_ORDER.shadow < FOCUS_ORDER.building && FOCUS_ORDER.building < FOCUS_ORDER.overlay,
+  'veil, then shadow, then the lifted building, then its tint and outline');
+console.log('focus: ok');
