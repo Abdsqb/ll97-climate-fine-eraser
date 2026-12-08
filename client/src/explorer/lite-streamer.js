@@ -5,6 +5,60 @@ import { buildingRecord } from './records.js';
 import { pickingGeometry } from './picking.js';
 
 export const MAX_TILES = 9;
+
+// Climate app facades: windows, storefronts and curtain walls drawn by one small shader from the tile's own facade
+// parameters (floor height, window width, storefront height, style). No textures are downloaded; far away, where a
+// floor is only a few pixels tall, the pattern fades to its average tone so it never shimmers.
+const GLASS_STYLES = [3, 11, 13];
+export function facadeShader(shader) {
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute vec2 aWall;\nattribute vec4 aFacade;\nvarying vec2 vWall;\nvarying vec4 vFacade;\nvarying float vY;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = aWall; vFacade = aFacade; vY = position.y;');
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `#include <common>
+varying vec2 vWall;
+varying vec4 vFacade;
+varying float vY;
+float facadeHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float band(float x, float a, float b, float w) { return smoothstep(a - w, a + w, x) * (1.0 - smoothstep(b - w, b + w, x)); }`)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+if (vWall.y > 0.5) {
+  float style = vFacade.w;
+  bool glassy = ${GLASS_STYLES.map(v => `style == ${v.toFixed(1)}`).join(' || ')};
+  float floorH = clamp(vFacade.x / 40.0, 2.7, 6.0);
+  float storeH = vFacade.z / 40.0;
+  float bay = glassy ? 1.6 : clamp(vFacade.y / 40.0, 0.9, 3.0) * 2.0;
+  float bays = max(1.0, floor(vWall.y / bay + 0.5));
+  float u = vWall.x / vWall.y * bays;
+  float upper = max(vY - storeH, 0.0);
+  float v = upper / floorH;
+  float wu = fwidth(u) * 0.75, wv = fwidth(v) * 0.75;
+  float cell = fract(u), row = fract(v);
+  float mask = glassy ? band(cell, 0.04, 0.96, wu) * band(row, 0.06, 0.94, wv)
+                      : band(cell, 0.22, 0.78, wu) * band(row, 0.30, 0.80, wv);
+  float coverage = glassy ? 0.8 : 0.28;
+  if (storeH > 0.5 && vY < storeH) {
+    mask = band(cell, 0.06, 0.94, wu) * band(vY / storeH, 0.08, 0.86, fwidth(vY / storeH));
+    coverage = 0.6;
+  }
+  float n = facadeHash(floor(vec2(u, v)) + floor(vWall.y));
+  vec3 glass = glassy ? mix(vec3(0.20, 0.30, 0.38), vec3(0.42, 0.55, 0.62), n * 0.6)
+                      : mix(vec3(0.10, 0.12, 0.15), vec3(0.32, 0.38, 0.44), n * n);
+  glass *= 0.55 + 0.45 * max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b) / 0.9;
+  float pixelsPerFloor = floorH / max(fwidth(vY), 1e-4);
+  float detail = smoothstep(3.0, 8.0, pixelsPerFloor);
+  diffuseColor.rgb = mix(diffuseColor.rgb, glass, mix(coverage * 0.55, mask, detail));
+}`);
+}
+const PAPER = [.93, .92, .9];
+// The tile's authored facade colour (sRGB bytes), half desaturated and softened toward the paper backdrop, so brick
+// reads as brick but only the heat map's fine tints are strongly red.
+export function facadeColor(facade) {
+  if (!facade) return [.96, .955, .945];
+  const rgb = ['r', 'g', 'b'].map(key => ((facade[key] ?? 200) / 255) ** 2.2);
+  const grey = rgb[0] * .3 + rgb[1] * .59 + rgb[2] * .11;
+  return rgb.map((c, i) => (grey + (c - grey) * .45) * .75 + PAPER[i] * .25);
+}
 const CONCURRENCY = 2;
 
 export function decodeBuildings(buffer, key) {
@@ -42,7 +96,10 @@ export class LiteStreamer {
     this.light = typeof document !== 'undefined' && document.body.classList.contains('ll97-app');
     this.roadMaterial = new THREE.LineBasicMaterial({ color: this.light ? '#d3cec4' : '#31505a' });
     this.edgeMaterial = new THREE.LineBasicMaterial({ color: '#8f897f', transparent: true, opacity: .45 });
-    this.tints = new Map();   // record id -> [r, g, b] (linear); untinted buildings stay white
+    this.tints = new Map();   // record id -> [r, g, b] (linear); untinted buildings use their facade colour
+    // Facade windows on every quality but Low (Low keeps plain coloured blocks).
+    this.facades = this.light && document.body.dataset.quality !== 'low' && new URLSearchParams(location.search).get('facades') !== '0';
+    if (this.facades) { this.material.onBeforeCompile = facadeShader; this.material.customProgramCacheKey = () => 'll97-facades'; }
   }
   // Colour one building's triangles: walls shaded by orientation, roof a little lighter.
   paint(tile, index) {
@@ -53,8 +110,9 @@ export class LiteStreamer {
       const i = t * 3;
       const roof = positions.getY(i) === positions.getY(i + 1) && positions.getY(i + 1) === positions.getY(i + 2);
       const shade = roof ? 1 : Math.abs(positions.getX(i) - positions.getX(i + 1)) > Math.abs(positions.getZ(i) - positions.getZ(i + 1)) ? .9 : .8;
-      const base = tint || [.96, .955, .945];
-      const rgb = roof ? base.map(v => Math.min(1, v * 1.04 + .02)) : base.map(v => v * shade);
+      const base = tint || facadeColor(range.record.facade);
+      // Untinted roofs are neutral tar/gravel grey; tinted roofs keep the tint so the heat map reads from above.
+      const rgb = roof ? (tint ? base.map(v => Math.min(1, v * 1.04 + .02)) : [.8, .795, .785]) : base.map(v => v * shade);
       for (let j = 0; j < 3; j++) colors.setXYZ(i + j, rgb[0], rgb[1], rgb[2]);
     }
     colors.needsUpdate = true;
@@ -140,6 +198,7 @@ export class LiteStreamer {
       group.position.set(origin[0], 0, origin[1]); group.add(mesh);
       if (this.light) {
         record.paintable = { geometry, ranges };
+        if (this.facades) addFacadeAttributes(geometry, ranges);
         ranges.forEach((range, index) => this.paint(record, index));
         const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 30), this.edgeMaterial);
         edges.renderOrder = 1; group.add(edges);
@@ -181,4 +240,27 @@ export class LiteStreamer {
     for (const key of this.tiles.keys()) this.remove(key);
     this.material.dispose(); this.roadMaterial.dispose();
   }
+}
+
+// Per-vertex wall coordinates for the facade shader: distance along each wall and the wall's length (0 on roofs),
+// plus the building's floor height, window width and storefront height (x40, metres) and style, packed in bytes.
+export function addFacadeAttributes(geometry, ranges) {
+  const positions = geometry.attributes.position, count = positions.count;
+  const wall = new Float32Array(count * 2), facade = new Uint8Array(count * 4);
+  let index = 0;
+  for (let i = 0; i < count; i += 3) {
+    while (index < ranges.length - 1 && i / 3 >= ranges[index].end) index++;
+    const f = ranges[index]?.record.facade || {};
+    const packed = [f.floorH || 3.2, f.winW || 1.4, f.storeH || 0].map(m => Math.max(0, Math.min(255, Math.round(m * 40))));
+    const roof = positions.getY(i) === positions.getY(i + 1) && positions.getY(i + 1) === positions.getY(i + 2);
+    const ax = positions.getX(i), az = positions.getZ(i);
+    const along = [0, 1, 2].map(j => Math.hypot(positions.getX(i + j) - ax, positions.getZ(i + j) - az));
+    const length = roof ? 0 : Math.max(...along);
+    for (let j = 0; j < 3; j++) {
+      wall[(i + j) * 2] = roof ? 0 : along[j]; wall[(i + j) * 2 + 1] = length;
+      facade.set([...packed, f.style ?? 0], (i + j) * 4);
+    }
+  }
+  geometry.setAttribute('aWall', new THREE.BufferAttribute(wall, 2));
+  geometry.setAttribute('aFacade', new THREE.BufferAttribute(facade, 4));
 }
