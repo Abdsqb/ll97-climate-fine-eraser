@@ -26,3 +26,29 @@ assert.equal(r.positions.length, r.colors.length);
 const el = elevatedGeometry({ tracks: [{ pts: [[0, 11, 0], [20, 11, 0]] }], bents: [{ x: 5, z: 0, rot: 0, a: 3, b: 3, y0: 3.4, y1: 9.8 }, { x: NaN }] });
 assert.ok(el.positions.length > 0 && el.positions.length === el.colors.length, 'deck and one valid bent');
 console.log('city layers: ok');
+
+// Trees: furniture records of kind TREE (20 bytes each), sized by trunk diameter; other furniture is skipped.
+const { treesOf, treeGroup } = await import('../../src/explorer/trees.js');
+const { aerialUrl } = await import('../../src/explorer/city-ground.js');
+const furn = new Uint8Array(60), view = new DataView(furn.buffer);
+[[1, 4, 10, 20], [2, 0, 30, 40], [1, 0, 50, 60]].forEach(([k, dbh, x, z], i) => {
+  view.setUint8(i * 20, k); view.setUint8(i * 20 + 2, dbh); view.setFloat32(i * 20 + 4, x, true); view.setFloat32(i * 20 + 12, z, true);
+});
+const trees = treesOf({ S: { furn } });
+assert.equal(trees.length, 2, 'two trees, the lamp skipped');
+assert.deepEqual(trees.map(t => [t.x, t.z]), [[10, 20], [50, 60]]);
+assert.ok(trees.every(t => t.radius >= 1.4 && t.radius <= 6.1), 'canopy radius stays in range');
+const group = treeGroup({ S: { furn } });
+assert.equal(group.children.length, 2, 'trunks and canopies');
+assert.ok(group.children.every(mesh => mesh.isInstancedMesh && mesh.count === 2));
+assert.equal(treeGroup({ S: {} }), null);
+
+// Aerial photo request: the tile's own lon/lat box, in plain degrees, with the box's aspect.
+const url = new URL(aerialUrl(0, 0));
+const [west, south, east, north] = url.searchParams.get('bbox').split(',').map(Number);
+const [imageW, imageH] = url.searchParams.get('size').split(',').map(Number);
+assert.equal(url.origin, 'https://orthos.its.ny.gov');
+assert.ok(west < east && south < north && Math.abs(north - 40.7831) < 1e-6, 'tile origin is the north-west corner');
+assert.ok(Math.abs(imageW / imageH - (east - west) / (north - south)) < .01, 'image aspect matches the box');
+assert.equal(url.searchParams.get('imageSR'), '4326');
+console.log('trees and aerial: ok');

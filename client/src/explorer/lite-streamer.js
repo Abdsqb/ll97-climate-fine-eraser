@@ -3,7 +3,8 @@ import { parseTile, buildingsOf, holesOf, roadsOf } from '../world/tiledata.js';
 import { TILE } from '../shared/geo.js';
 import { buildingRecord } from './records.js';
 import { pickingGeometry } from './picking.js';
-import { createGroundMaterial, groundGeometry } from './city-ground.js';
+import { aerialMaterial, createGroundMaterial, groundGeometry, loadAerial, SOFTEN_AERIAL } from './city-ground.js';
+import { treeGroup } from './trees.js';
 
 export const MAX_TILES = 9;
 
@@ -13,13 +14,18 @@ export const MAX_TILES = 9;
 const GLASS_STYLES = [3, 11, 13];
 export function facadeShader(shader) {
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nattribute vec2 aWall;\nattribute vec4 aFacade;\nvarying vec2 vWall;\nvarying vec4 vFacade;\nvarying float vY;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = aWall; vFacade = aFacade; vY = position.y;');
+    .replace('#include <common>', '#include <common>\nattribute vec2 aWall;\nattribute vec4 aFacade;\nvarying vec2 vWall;\nvarying vec4 vFacade;\nvarying float vY;\nvarying vec2 vTileXZ;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = aWall; vFacade = aFacade; vY = position.y; vTileXZ = position.xz;');
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', `#include <common>
 varying vec2 vWall;
 varying vec4 vFacade;
 varying float vY;
+varying vec2 vTileXZ;
+#ifdef AERIAL_ROOF
+uniform sampler2D uAerial;
+${SOFTEN_AERIAL}
+#endif
 float facadeHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float band(float x, float a, float b, float w) { return smoothstep(a - w, a + w, x) * (1.0 - smoothstep(b - w, b + w, x)); }`)
     .replace('#include <color_fragment>', `#include <color_fragment>
@@ -75,7 +81,16 @@ if (vWall.y > 0.5) {
   diffuseColor.rgb = mix(farColor, nearColor, detail);
   // Street-level shade: walls darken a little toward the pavement.
   diffuseColor.rgb *= 0.86 + 0.14 * smoothstep(0.0, 14.0, vY);
-}`);
+}
+#ifdef AERIAL_ROOF
+else {
+  // Roofs take the tile's aerial photo, keeping any heat-map tint; tall towers lean in the photo, so their roofs fade
+  // back to plain above about 30 m.
+  vec3 photo = softenAerial(texture2D(uAerial, vec2(vTileXZ.x / 512.0, 1.0 - vTileXZ.y / 512.0)).rgb);
+  vec3 tint = clamp(diffuseColor.rgb / vec3(0.8, 0.795, 0.785), 0.0, 1.3);
+  diffuseColor.rgb = mix(diffuseColor.rgb, photo * tint, 1.0 - smoothstep(30.0, 60.0, vY));
+}
+#endif`);
 }
 const PAPER = [.93, .92, .9];
 // The tile's authored facade colour (sRGB bytes), half desaturated and softened toward the paper backdrop, so brick
@@ -130,6 +145,18 @@ export class LiteStreamer {
     // Land, still water and street surfaces under the buildings (same rule as the facades; Low keeps road lines).
     this.ground = this.facades && new URLSearchParams(location.search).get('ground') !== '0';
     if (this.ground) this.groundMaterial = createGroundMaterial();
+    // Softened aerial photo on the ground and rounded trees, also off on Low (?aerial=0, ?trees=0 to compare).
+    const params = new URLSearchParams(location.search);
+    this.aerial = this.ground && params.get('aerial') !== '0';
+    this.trees = this.facades && params.get('trees') !== '0';
+  }
+  // This tile's building material with its aerial photo on the roofs (the ground material owns and frees the photo).
+  roofMaterial(texture) {
+    const material = this.material.clone(), uniform = { value: texture };
+    material.defines = { AERIAL_ROOF: '' };
+    material.onBeforeCompile = shader => { facadeShader(shader); shader.uniforms.uAerial = uniform; };
+    material.customProgramCacheKey = () => 'll97-facades-aerial';
+    return material;
   }
   // Colour one building's triangles: walls shaded by orientation, roof a little lighter.
   paint(tile, index) {
@@ -187,9 +214,27 @@ export class LiteStreamer {
       for (const key of this.tiles.keys()) if (!this.wanted.has(key)) this.remove(key);
       for (const [id, failure] of this.failures) if (!this.wanted.has(failure.key)) this.failures.delete(id);
       this.queue = candidates.map(c => c.key).filter(key => !this.tiles.has(key));
+      if (this.ground) this.fillOpenWater(tx, tz);
     }
     this.pump();
     this.outstanding = this.queue.length + [...this.tiles.values()].filter(r => r.state === 'loading').length;
+  }
+  // Cells around the camera with no city tile are open water (harbour, rivers): one plain water square each.
+  fillOpenWater(tx, tz) {
+    this.openWater ??= new Map();
+    this.waterGeometry ??= groundGeometry({ header: { res: 1 }, S: { terrain: Float32Array.of(-9, -9, -9, -9) } });
+    const keep = new Set();
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      const key = `${tx + dx}_${tz + dz}`;
+      if (this.manifest.tiles[key]) continue;
+      keep.add(key);
+      if (this.openWater.has(key)) continue;
+      const water = new THREE.Mesh(this.waterGeometry, this.groundMaterial);
+      water.position.set((tx + dx) * TILE, 0, (tz + dz) * TILE);
+      this.scene.add(water); this.openWater.set(key, water);
+    }
+    for (const [key, water] of this.openWater) if (!keep.has(key)) { this.scene.remove(water); this.openWater.delete(key); }
+    this.invalidate();
   }
   pump() {
     while (this.fetching < CONCURRENCY && this.queue.length) {
@@ -234,7 +279,19 @@ export class LiteStreamer {
         edges.renderOrder = 1; group.add(edges);
       }
       const ground = this.ground && groundGeometry(tile);
-      if (ground) group.add(new THREE.Mesh(ground, this.groundMaterial));
+      if (ground) {
+        const groundMesh = new THREE.Mesh(ground, this.groundMaterial);
+        group.add(groundMesh);
+        // The drawn ground shows at once; the photo replaces it when it arrives, and a failed photo leaves it.
+        if (this.aerial) loadAerial(origin[0], origin[1], record.abort.signal).then(texture => {
+          if (this.tiles.get(key) !== record || !record.group) { texture.dispose(); return; }
+          groundMesh.material = aerialMaterial(this.groundMaterial, texture); groundMesh.userData.ownMaterial = true;
+          mesh.material = this.roofMaterial(texture); mesh.userData.ownMaterial = true;
+          this.invalidate();
+        }).catch(() => {});
+      }
+      const trees = this.trees && treeGroup(tile);
+      if (trees) group.add(trees);
       const roadPositions = [], vertices = tile.S.roadVerts;
       if (vertices && !ground) for (const road of roadsOf(tile)) for (let i = 1; i < road.len; i++) {
         const a = (road.start + i - 1) * 3, b = (road.start + i) * 3;
@@ -248,7 +305,7 @@ export class LiteStreamer {
       this.invalidate();
     } catch (error) {
       if (this.tiles.get(key) === record) {
-        if (record.group) { this.scene.remove(record.group); record.group.traverse(o => o.geometry?.dispose()); }
+        if (record.group) { this.scene.remove(record.group); record.group.traverse(releaseObject); }
         record.state = 'failed';
         this.failures.set(`near:${key}`, { key, message: error.message }); this.invalidate();
       }
@@ -258,7 +315,7 @@ export class LiteStreamer {
     const record = this.tiles.get(key); if (!record) return;
     record.abort.abort();
     if (record.group) {
-      this.scene.remove(record.group); record.group.traverse(o => o.geometry?.dispose());
+      this.scene.remove(record.group); record.group.traverse(releaseObject);
       for (const remove of this.listeners.remove) remove(key);
     }
     this.tiles.delete(key); this.invalidate();
@@ -271,6 +328,8 @@ export class LiteStreamer {
     this.wanted.clear(); this.queue = [];
     for (const key of this.tiles.keys()) this.remove(key);
     this.material.dispose(); this.roadMaterial.dispose(); this.groundMaterial?.dispose();
+    for (const water of this.openWater?.values() || []) this.scene.remove(water);
+    this.openWater?.clear(); this.waterGeometry?.dispose();
   }
 }
 
@@ -295,4 +354,11 @@ export function addFacadeAttributes(geometry, ranges) {
   }
   geometry.setAttribute('aWall', new THREE.BufferAttribute(wall, 2));
   geometry.setAttribute('aFacade', new THREE.BufferAttribute(facade, 4));
+}
+
+// Free one tile object's GPU buffers: geometry, instance buffers and a tile's own (aerial) material and photo.
+function releaseObject(object) {
+  object.geometry?.dispose();
+  if (object.isInstancedMesh) object.dispose();
+  if (object.userData.ownMaterial) { object.material.map?.dispose(); object.material.dispose(); }
 }
