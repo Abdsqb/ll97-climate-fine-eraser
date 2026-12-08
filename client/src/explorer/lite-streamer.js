@@ -3,6 +3,7 @@ import { parseTile, buildingsOf, holesOf, roadsOf } from '../world/tiledata.js';
 import { TILE } from '../shared/geo.js';
 import { buildingRecord } from './records.js';
 import { pickingGeometry } from './picking.js';
+import { createGroundMaterial, groundGeometry } from './city-ground.js';
 
 export const MAX_TILES = 9;
 
@@ -34,20 +35,46 @@ if (vWall.y > 0.5) {
   float v = upper / floorH;
   float wu = fwidth(u) * 0.75, wv = fwidth(v) * 0.75;
   float cell = fract(u), row = fract(v);
-  float mask = glassy ? band(cell, 0.04, 0.96, wu) * band(row, 0.06, 0.94, wv)
-                      : band(cell, 0.22, 0.78, wu) * band(row, 0.30, 0.80, wv);
-  float coverage = glassy ? 0.8 : 0.28;
+  float n = facadeHash(floor(vec2(u, v)) + floor(vWall.y));
+  float tone = max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b) / 0.9;
+  vec3 wall = diffuseColor.rgb;
+  vec3 glass;
+  float mask, coverage;
+  if (glassy) {
+    // Curtain wall: thin mullions, a darker spandrel at each slab, sky reflected brighter toward the top of a pane.
+    mask = band(cell, 0.04, 0.96, wu) * band(row, 0.10, 0.97, wv);
+    glass = mix(vec3(0.24, 0.34, 0.42), vec3(0.50, 0.62, 0.70), n * 0.55) + (row - 0.5) * 0.10;
+    wall = mix(wall, vec3(0.30, 0.34, 0.37), 0.55 * (1.0 - band(row, 0.10, 0.97, wv)));
+    coverage = 0.82;
+  } else {
+    // Punched windows: a dark frame, a lighter stone sill under each, a pane that catches some sky, the odd blind.
+    float frame = band(cell, 0.20, 0.80, wu) * band(row, 0.27, 0.82, wv);
+    mask = band(cell, 0.24, 0.76, wu) * band(row, 0.31, 0.79, wv);
+    float sill = band(cell, 0.18, 0.82, wu) * band(row, 0.22, 0.27, wv);
+    wall = mix(wall, wall * 0.55, (frame - mask) * 0.8);
+    wall = mix(wall, min(wall * 1.25 + 0.06, vec3(1.0)), sill * 0.7);
+    glass = mix(vec3(0.11, 0.13, 0.16), vec3(0.34, 0.41, 0.48), n * n) + (row - 0.3) * 0.12;
+    glass = mix(glass, vec3(0.80, 0.76, 0.66), step(0.88, n) * 0.6);
+    coverage = 0.30;
+  }
   if (storeH > 0.5 && vY < storeH) {
-    mask = band(cell, 0.06, 0.94, wu) * band(vY / storeH, 0.08, 0.86, fwidth(vY / storeH));
+    // Storefront: big panes and an awning stripe in one of a few shop colours.
+    float t = vY / storeH;
+    mask = band(cell, 0.06, 0.94, wu) * band(t, 0.06, 0.76, fwidth(t));
+    float awning = band(t, 0.80, 0.93, fwidth(t));
+    vec3 shop = n < 0.33 ? vec3(0.42, 0.10, 0.09) : n < 0.66 ? vec3(0.10, 0.22, 0.16) : vec3(0.12, 0.14, 0.24);
+    wall = mix(wall, shop, awning * step(0.35, n));
+    glass = mix(vec3(0.14, 0.16, 0.18), vec3(0.45, 0.45, 0.40), n);
     coverage = 0.6;
   }
-  float n = facadeHash(floor(vec2(u, v)) + floor(vWall.y));
-  vec3 glass = glassy ? mix(vec3(0.20, 0.30, 0.38), vec3(0.42, 0.55, 0.62), n * 0.6)
-                      : mix(vec3(0.10, 0.12, 0.15), vec3(0.32, 0.38, 0.44), n * n);
-  glass *= 0.55 + 0.45 * max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b) / 0.9;
+  glass *= 0.55 + 0.45 * tone;
   float pixelsPerFloor = floorH / max(fwidth(vY), 1e-4);
   float detail = smoothstep(3.0, 8.0, pixelsPerFloor);
-  diffuseColor.rgb = mix(diffuseColor.rgb, glass, mix(coverage * 0.55, mask, detail));
+  vec3 nearColor = mix(wall, glass, mask);
+  vec3 farColor = mix(diffuseColor.rgb, glass, coverage * 0.55);
+  diffuseColor.rgb = mix(farColor, nearColor, detail);
+  // Street-level shade: walls darken a little toward the pavement.
+  diffuseColor.rgb *= 0.86 + 0.14 * smoothstep(0.0, 14.0, vY);
 }`);
 }
 const PAPER = [.93, .92, .9];
@@ -100,6 +127,9 @@ export class LiteStreamer {
     // Facade windows on every quality but Low (Low keeps plain coloured blocks).
     this.facades = this.light && document.body.dataset.quality !== 'low' && new URLSearchParams(location.search).get('facades') !== '0';
     if (this.facades) { this.material.onBeforeCompile = facadeShader; this.material.customProgramCacheKey = () => 'll97-facades'; }
+    // Land, still water and street surfaces under the buildings (same rule as the facades; Low keeps road lines).
+    this.ground = this.facades && new URLSearchParams(location.search).get('ground') !== '0';
+    if (this.ground) this.groundMaterial = createGroundMaterial();
   }
   // Colour one building's triangles: walls shaded by orientation, roof a little lighter.
   paint(tile, index) {
@@ -203,8 +233,10 @@ export class LiteStreamer {
         const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 30), this.edgeMaterial);
         edges.renderOrder = 1; group.add(edges);
       }
+      const ground = this.ground && groundGeometry(tile);
+      if (ground) group.add(new THREE.Mesh(ground, this.groundMaterial));
       const roadPositions = [], vertices = tile.S.roadVerts;
-      if (vertices) for (const road of roadsOf(tile)) for (let i = 1; i < road.len; i++) {
+      if (vertices && !ground) for (const road of roadsOf(tile)) for (let i = 1; i < road.len; i++) {
         const a = (road.start + i - 1) * 3, b = (road.start + i) * 3;
         if (b + 2 < vertices.length) roadPositions.push(vertices[a], .1, vertices[a + 2], vertices[b], .1, vertices[b + 2]);
       }
@@ -238,7 +270,7 @@ export class LiteStreamer {
   dispose() {
     this.wanted.clear(); this.queue = [];
     for (const key of this.tiles.keys()) this.remove(key);
-    this.material.dispose(); this.roadMaterial.dispose();
+    this.material.dispose(); this.roadMaterial.dispose(); this.groundMaterial?.dispose();
   }
 }
 

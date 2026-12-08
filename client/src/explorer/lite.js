@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createExplorer } from './explorer.js';
 import { LiteStreamer, MAX_TILES } from './lite-streamer.js';
+import { addTransit } from './transit.js';
 
 export async function startLiteExplorer(canvas, context) {
   const low = document.body.dataset.quality === 'low';
@@ -18,12 +19,14 @@ export async function startLiteExplorer(canvas, context) {
   const streamer = new LiteStreamer(scene, invalidate);
   await streamer.init();
   const explorer = createExplorer({ engine, streamer });
+  if (streamer.light) addTransit(scene, invalidate).catch(error => console.warn('Transit layer unavailable:', error.message));
   const controls = window.__BUILDING_EXPLORER.controls;
   controls.maxDistance = 1000;
   controls.addEventListener('change', invalidate);
   function resize() {
-    // At most one million physical pixels, even on a Retina or external 4K display.
-    const scale = Math.min(low ? .8 : 1, Math.sqrt((low ? 350_000 : 1_000_000) / (innerWidth * innerHeight)));
+      // Balanced draws at the display's own density (up to 1.5x) within about 2.2 million pixels; Low stays reduced.
+    const density = low ? .8 : Math.min(1.5, Math.max(1, devicePixelRatio || 1));
+    const scale = Math.min(density, Math.sqrt((low ? 350_000 : 2_200_000) / (innerWidth * innerHeight)));
     renderer.setSize(Math.floor(innerWidth * scale), Math.floor(innerHeight * scale), false);
     canvas.style.width = '100%'; canvas.style.height = '100%';
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); invalidate();

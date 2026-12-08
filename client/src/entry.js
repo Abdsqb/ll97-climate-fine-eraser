@@ -79,7 +79,8 @@ if (explorer && url.searchParams.get('view') === 'pricing') {
   await openRecords(false);
 } else {
 const canvas = document.createElement('canvas');
-const context = canvas.getContext('webgl2', { antialias: false, powerPreference: 'low-power' });
+// Smooth (multisampled) edges except on Low.
+const context = canvas.getContext('webgl2', { antialias: document.body.dataset.quality !== 'low', powerPreference: 'low-power' });
 if (!context) {
   if (explorer) await openRecords(true);
   else fail('This demo needs WebGL2. Enable browser hardware acceleration or use a WebGL2-capable browser.', false);
