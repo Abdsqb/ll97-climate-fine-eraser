@@ -202,7 +202,7 @@ export function createExplorer({ engine, streamer }) {
   if (ll97App) { $('building-detail-enabled').checked = false; detail.setEnabled(false); }
   $('building-detail-retry').onclick = () => void detail.retry();
   $('building-close-up').onclick = () => {
-    if (selected) { moveTo(selected.x, selected.z, selected.height, true, selected.baseY); setSheet(false); }
+    if (selected) { moveTo(selected.x, selected.z, selected.topHeight ?? selected.height, true, selected.baseY); setSheet(false); }
   };
   window.__SELECTED_BUILDING_DETAIL = () => detail.stats;
   let ratingColor = '#92b8c3';
@@ -224,7 +224,7 @@ export function createExplorer({ engine, streamer }) {
   let wasErased = false;
   // Neighbourhood heat map: nearby LL84 filers tinted by their 2030 fine, top three labelled.
   const heatmap = ll97App ? createHeatmap({ root, streamer, camera,
-    onPick: record => { select(record); moveTo(record.x, record.z, record.height, true, record.baseY); },
+    onPick: record => { select(record); moveTo(record.x, record.z, record.topHeight ?? record.height, true, record.baseY); },
     onSummary: ({ count, over }) => {
       const line = root.querySelector('.map-caption span');
       if (line) line.textContent = count ? `${format.format(count)} buildings file energy data · ${format.format(over)} over the 2030 limit` : 'Loading building energy data…';
@@ -325,7 +325,7 @@ export function createExplorer({ engine, streamer }) {
     if (selectionMesh) { engine.scene.remove(selectionMesh); selectionMesh.geometry.dispose(); selectionMesh = null; }
   }
   function highlight(record, material) {
-    const { geometry } = pickingGeometry([record], [record.x, record.z]);
+    const { geometry } = pickingGeometry(record.levels || [record], [record.x, record.z]);
     const mesh = new THREE.Mesh(geometry, material); mesh.position.set(record.x, .12, record.z);
     mesh.renderOrder = 10; engine.scene.add(mesh); return mesh;
   }
@@ -338,6 +338,7 @@ export function createExplorer({ engine, streamer }) {
     $('save-building').textContent = selected?.id === saved?.id ? '✓ Watching this building' : saved ? 'Watch this building instead' : 'Watch this building';
   }
   function select(record, options = {}) {
+    if (record?.primary) record = record.primary;   // a measured level selects its whole building
     void detail.select(record);
     addressController?.abort(); addressGeneration++; pendingOfficial = null;
     connection.clear();
@@ -359,7 +360,7 @@ export function createExplorer({ engine, streamer }) {
     $('sheet-hint').textContent = matchedCase ? '⚑ Flagged case' : 'Selected building';
     setSheet(true);
     $('building-location').textContent = `${record.latitude.toFixed(5)}° N, ${Math.abs(record.longitude).toFixed(5)}° W`;
-    $('height').textContent = `${record.height.toFixed(1)} m`;
+    $('height').textContent = `${(record.topHeight ?? record.height).toFixed(1)} m`;
     $('floors').textContent = record.floors === null ? 'Unknown' : format.format(record.floors);
     $('area').textContent = `${format.format(record.footprintArea)} m²`;
     $('model-id').textContent = `Model ID · ${record.id}`;
@@ -425,7 +426,8 @@ export function createExplorer({ engine, streamer }) {
     const target = pendingOfficial;
     // A partially loaded block must not hide another plausible matching model.
     if (!picker.tiles.has(target.tileKey) || streamer.outstanding || streamer.fetching || streamer.queue.length) return;
-    const records = [...picker.tiles.values()].flatMap(tile => [...tile.records.values()]);
+    // Whole buildings only: a measured building's roof levels are one identity, not competing matches.
+    const records = [...picker.tiles.values()].flatMap(tile => [...tile.records.values()]).filter(r => !r.primary || r.primary === r);
     const match = matchModelBuilding(target.official, records);
     pendingOfficial = null;
     if (match.status !== 'matched') {
@@ -434,7 +436,7 @@ export function createExplorer({ engine, streamer }) {
       return;
     }
     const record = match.record;
-    moveTo(record.x, record.z, record.height, true, record.baseY);
+    moveTo(record.x, record.z, record.topHeight ?? record.height, true, record.baseY);
     select(record, { official: target.official, label: target.address.label });
   }
   function setPlace(name, borough) {
@@ -488,7 +490,7 @@ export function createExplorer({ engine, streamer }) {
       }
       const xs = record.footprint.map(p => p[0]), zs = record.footprint.map(p => p[1]);
       const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
-      moveTo(record.x, record.z, record.height, true, record.baseY, span);
+      moveTo(record.x, record.z, record.topHeight ?? record.height, true, record.baseY, span);
       select(record); return;
     }
     if (picker.tiles.has(pending.tileKey) || (streamer.manifest && !streamer.manifest.tiles[pending.tileKey])) {
@@ -676,7 +678,7 @@ export function createExplorer({ engine, streamer }) {
     const tag = $('fine-tag');
     if (fineTag && selected) {
       const lift = focus?.lift || 0, bottom = (selected.baseY ?? 0) + lift;
-      const top = new THREE.Vector3(selected.x, bottom + selected.height + 6, selected.z).project(camera);
+      const top = new THREE.Vector3(selected.x, bottom + (selected.topHeight ?? selected.height) + 6, selected.z).project(camera);
       const base = new THREE.Vector3(selected.x, bottom, selected.z).project(camera);
       const px = (top.x + 1) * innerWidth / 2, roofY = (1 - top.y) * innerHeight / 2, baseY = (1 - base.y) * innerHeight / 2;
       // Stay clear of the header, search box and address card along the top of the screen: when the roof is up there,

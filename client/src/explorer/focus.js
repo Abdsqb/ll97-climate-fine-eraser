@@ -49,7 +49,7 @@ export function createFocus({ scene, streamer, invalidate = () => {}, reduceMoti
     building.renderOrder = FOCUS_ORDER.building; building.frustumCulled = false;
     building.onBeforeRender = renderer => renderer.clearDepth();
     // The footprint, flat on the ground, darkens as the building leaves it.
-    const flat = pickingGeometry([{ ...record, baseY: 0, height: .01 }], [record.x, record.z]).geometry;
+    const flat = pickingGeometry((record.levels || [record]).map(r => ({ ...r, baseY: 0, height: .01 })), [record.x, record.z]).geometry;
     shadow = new THREE.Mesh(flat, shadowMaterial);
     shadow.position.set(record.x, .5, record.z); shadow.scale.set(1.04, 1, 1.04); shadow.renderOrder = FOCUS_ORDER.shadow;
     streamer.setHidden?.(record);
@@ -61,7 +61,7 @@ export function createFocus({ scene, streamer, invalidate = () => {}, reduceMoti
   function update(now = performance.now()) {
     if (!record) return 0;
     const k = reduceMotion ? 1 : Math.min(1, (now - start) / DURATION), p = ease(k);
-    lift = liftFor(record.height) * p;
+    lift = liftFor(record.topHeight ?? record.height) * p;
     building.position.y = (record.baseY ?? 0) + lift;
     veilMaterial.uniforms.uAlpha.value = VEIL_ALPHA * p;
     shadowMaterial.opacity = .35 * p;

@@ -35,7 +35,7 @@ export function createClimateEffects({ scene, invalidate = () => {}, reduceMotio
     detach();
     if (!record) return;
     target = record;
-    const { geometry } = pickingGeometry([record], [record.x, record.z]);
+    const { geometry } = pickingGeometry(record.levels || [record], [record.x, record.z]);
     edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 25), edgeMaterial);
     geometry.dispose();
     edges.position.set(record.x, .2 + lift, record.z); edges.renderOrder = focused ? 54 : 12; edges.visible = tone != null;
@@ -66,7 +66,7 @@ export function createClimateEffects({ scene, invalidate = () => {}, reduceMotio
     if (target && k >= 0 && k < 1) {
       const radius = Math.max(20, Math.sqrt(target.footprintArea || 400)) * (.8 + 3.2 * k);
       ring.visible = true; ring.scale.setScalar(radius);
-      ring.position.set(target.x, (target.baseY ?? 0) + target.height + 1 + lift, target.z);
+      ring.position.set(target.x, (target.baseY ?? 0) + (target.topHeight ?? target.height) + 1 + lift, target.z);
       ringMaterial.opacity = 1 - k; active = true;
     } else ring.visible = false;
     if (active) invalidate();

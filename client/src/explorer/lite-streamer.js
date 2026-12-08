@@ -5,6 +5,9 @@ import { buildingRecord } from './records.js';
 import { pickingGeometry } from './picking.js';
 import { aerialMaterial, createGroundMaterial, groundGeometry, loadAerial, SOFTEN_AERIAL } from './city-ground.js';
 import { treeGroup } from './trees.js';
+import { roofKit } from './roofkit.js';
+import { m64Load, m64Apply } from '../world/massing64.js';
+import { tileContentKey } from '../shared/overlay.js';
 
 export const MAX_TILES = 9;
 
@@ -82,15 +85,36 @@ if (vWall.y > 0.5) {
   // Street-level shade: walls darken a little toward the pavement.
   diffuseColor.rgb *= 0.86 + 0.14 * smoothstep(0.0, 14.0, vY);
 }
+else if (vWall.y < -0.5) {
+  // Parapet: the stone coping around the roof edge, a touch lighter than the wall, no windows.
+  diffuseColor.rgb = min(diffuseColor.rgb * 1.1 + 0.03, vec3(1.0));
+} else {
+  // Roof: a New York mix of coatings (white and silver membrane, black tar, grey gravel, the odd green roof), one per
+  // building (keyed by its roof height and facade numbers), with seams, grain and weathering that fade with distance.
+  // A heat-map tint replaces the coating colour, so fined buildings still read from above.
+  vec3 ratio = clamp(diffuseColor.rgb / vec3(0.8, 0.795, 0.785), 0.0, 1.3);
+  bool plain = abs(ratio.r - 1.0) + abs(ratio.g - 1.0) + abs(ratio.b - 1.0) < 0.03;
+  float pick = facadeHash(vec2(vY * 1.7 + vFacade.w * 7.3, vFacade.x + vFacade.y * 3.1));
+  vec3 coating = pick < 0.30 ? vec3(0.70, 0.70, 0.68)
+               : pick < 0.52 ? vec3(0.50, 0.51, 0.52)
+               : pick < 0.72 ? vec3(0.20, 0.20, 0.21)
+               : pick < 0.92 ? vec3(0.38, 0.35, 0.31)
+               : vec3(0.27, 0.36, 0.22);
+  vec3 base = plain ? coating : diffuseColor.rgb;
+  vec2 q = vTileXZ;
+  float detail = 1.0 - smoothstep(0.15, 0.7, length(fwidth(q)));
+  float grain = facadeHash(floor(q * 2.5)) - 0.5;
+  float blotch = sin(q.x * 0.21 + sin(q.y * 0.17) * 2.0) * sin(q.y * 0.15 + q.x * 0.07);
+  float seam = 1.0 - band(fract(q.x / 1.5), 0.05, 0.95, fwidth(q.x / 1.5) + 0.01);
+  base *= 1.0 + blotch * 0.04 + (grain * 0.10 - seam * 0.10 * step(0.5, pick) * step(pick, 0.72)) * detail;
 #ifdef AERIAL_ROOF
-else {
-  // Roofs take the tile's aerial photo, keeping any heat-map tint; tall towers lean in the photo, so their roofs fade
-  // back to plain above about 30 m.
+  // Low roofs take the tile's aerial photo (tinted when fined); towers lean in the photo, so above about 30 m the
+  // coating takes over.
   vec3 photo = softenAerial(texture2D(uAerial, vec2(vTileXZ.x / 512.0, 1.0 - vTileXZ.y / 512.0)).rgb);
-  vec3 tint = clamp(diffuseColor.rgb / vec3(0.8, 0.795, 0.785), 0.0, 1.3);
-  diffuseColor.rgb = mix(diffuseColor.rgb, photo * tint, 1.0 - smoothstep(30.0, 60.0, vY));
-}
-#endif`);
+  base = mix(base, plain ? photo : photo * ratio, 1.0 - smoothstep(30.0, 60.0, vY));
+#endif
+  diffuseColor.rgb = base;
+}`);
 }
 const PAPER = [.93, .92, .9];
 // The tile's authored facade colour (sRGB bytes), half desaturated and softened toward the paper backdrop, so brick
@@ -103,9 +127,12 @@ export function facadeColor(facade) {
 }
 const CONCURRENCY = 2;
 
-export function decodeBuildings(buffer, key) {
+export function decodeBuildings(buffer, key, massing = null) {
   if (buffer.byteLength < 8 || buffer.byteLength > 32_000_000) throw new Error('Invalid tile size');
-  const tile = parseTile(buffer), { S, header } = tile;
+  const tile = parseTile(buffer);
+  // Measured massing (NYC 3D Building Model levels: setbacks, penthouses, crowns): one record per roof level.
+  if (massing) try { m64Apply(key, tile, massing, tileContentKey(tile), buffer.byteLength); } catch (error) { console.warn('[m64]', error.message); }
+  const { S, header } = tile;
   if (!Array.isArray(header.origin) || header.origin.length !== 2 || !header.origin.every(Number.isFinite) ||
       !S.bldg || S.bldg.length % 44 || !S.bldgXZ) throw new Error('Invalid building sections');
   const [ox, oz] = header.origin, holes = holesOf(tile);
@@ -123,7 +150,16 @@ export function decodeBuildings(buffer, key) {
     // model appearance attributes, not a claim about the actual current facade.
     record.facade = Object.fromEntries(['style', 'r', 'g', 'b', 'floorH', 'winW', 'storeH', 'flags', 'blind', 'colorVar', 'lit']
       .map(name => [name, building[name]]));
+    record.group = tile.m64?.get(building.i) ?? building.i;
     records.push(record);
+  }
+  // Levels of one measured building share a list; the level that kept the compiled index is the primary (selection,
+  // address, saved id), and topHeight is the building's highest roof.
+  const groups = new Map();
+  for (const record of records) { if (!groups.has(record.group)) groups.set(record.group, []); groups.get(record.group).push(record); }
+  for (const levels of groups.values()) {
+    const primary = levels.find(r => r.recordIndex === r.group) || levels[0], top = Math.max(...levels.map(r => r.height));
+    for (const record of levels) { record.levels = levels; record.primary = primary; record.topHeight = top; }
   }
   return { records, tile };
 }
@@ -176,8 +212,12 @@ export class LiteStreamer {
   }
   /** Tint (or clear with null) buildings by record id; applies now if loaded, else when the tile arrives. */
   setTints(entries) {
-    const touched = new Set();
-    for (const [id, rgb] of entries) { if (rgb) this.tints.set(id, rgb); else this.tints.delete(id); touched.add(id); }
+    const touched = new Set(), levelsOf = new Map();
+    for (const tile of this.tiles.values()) for (const range of tile.paintable?.ranges || []) if (range.record.levels?.length > 1) levelsOf.set(range.record.id, range.record.levels);
+    for (const [id, rgb] of entries) for (const level of levelsOf.get(id) || [{ id }]) {
+      if (rgb) this.tints.set(level.id, rgb); else this.tints.delete(level.id);
+      touched.add(level.id);
+    }
     for (const tile of this.tiles.values()) {
       if (!tile.paintable) continue;
       tile.paintable.ranges.forEach((range, index) => { if (touched.has(range.record.id)) this.paint(tile, index); });
@@ -186,34 +226,42 @@ export class LiteStreamer {
   }
   /** A stand-alone copy of one building's geometry (centred on its own x/z), coloured like the map, for the focus view. */
   buildingCopy(record) {
-    const { geometry, ranges } = pickingGeometry([record], [record.x, record.z]);
+    const { geometry, ranges } = pickingGeometry(record.levels || [record], [record.x, record.z], { parapet: this.facades });
     geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geometry.attributes.position.count * 3), 3));
     if (this.facades) addFacadeAttributes(geometry, ranges);
-    this.paint({ paintable: { geometry, ranges } }, 0);
+    const copy = { paintable: { geometry, ranges } };
+    ranges.forEach((range, index) => this.paint(copy, index));
     return geometry;
   }
   /** Hide one building in its tile while its focus copy floats above (null shows it again). */
   setHidden(record) {
-    if (this.hidden) {
-      const { tile, index, start, saved } = this.hidden, positions = tile.paintable.geometry.attributes.position;
-      positions.array.set(saved, start); positions.needsUpdate = true; this.hidden = null;
+    for (const { tile, index, start, saved } of this.hidden || []) {
+      const positions = tile.paintable.geometry.attributes.position;
+      positions.array.set(saved, start); positions.needsUpdate = true;
       this.paint(tile, index);   // tints applied while hidden were painted on collapsed triangles
     }
-    if (record) for (const tile of this.tiles.values()) {
-      const ranges = tile.paintable?.ranges, index = ranges ? ranges.findIndex(r => r.record.id === record.id) : -1;
-      if (index < 0) continue;
+    for (const [mesh, index, saved] of this.hiddenKit || []) { mesh.instanceMatrix.array.set(saved, index * 16); mesh.instanceMatrix.needsUpdate = true; }
+    this.hidden = []; this.hiddenKit = [];
+    const ids = new Set((record?.levels || (record ? [record] : [])).map(r => r.id));
+    if (ids.size) for (const tile of this.tiles.values()) (tile.paintable?.ranges || []).forEach((range, index, ranges) => {
+      if (!ids.has(range.record.id)) return;
       const positions = tile.paintable.geometry.attributes.position;
-      const start = (index ? ranges[index - 1].end : 0) * 9, end = ranges[index].end * 9;
-      this.hidden = { tile, index, start, saved: positions.array.slice(start, end) };
+      const start = (index ? ranges[index - 1].end : 0) * 9, end = range.end * 9;
+      this.hidden.push({ tile, index, start, saved: positions.array.slice(start, end) });
       positions.array.fill(0, start, end); positions.needsUpdate = true;   // degenerate triangles draw nothing
-      break;
+    });
+    // The lifted building's rooftop items go with it (zero-scaled here while it floats).
+    if (ids.size) for (const tile of this.tiles.values()) for (const id of ids) for (const [mesh, index] of tile.roofKit?.byRecord.get(id) || []) {
+      const array = mesh.instanceMatrix.array;
+      this.hiddenKit.push([mesh, index, array.slice(index * 16, index * 16 + 16)]);
+      array.fill(0, index * 16, index * 16 + 16); mesh.instanceMatrix.needsUpdate = true;
     }
     this.invalidate();
   }
   /** Model buildings currently loaded, with their tile key. */
   loadedRecords() {
     const out = [];
-    for (const [key, tile] of this.tiles) if (tile.state === 'ready') for (const record of tile.data.selectableBuildings) out.push(record);
+    for (const [key, tile] of this.tiles) if (tile.state === 'ready') for (const record of tile.data.selectableBuildings) if (!record.primary || record.primary === record) out.push(record);
     return out;
   }
   async init() {
@@ -277,11 +325,11 @@ export class LiteStreamer {
       if (!/^t_-?\d+_-?\d+\.bin$/.test(file)) throw new Error('Invalid tile path');
       const response = await fetch(`/tiles/${file}`, { signal: record.abort.signal });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const buffer = await response.arrayBuffer();
+      const [buffer, massing] = await Promise.all([response.arrayBuffer(), m64Load(key)]);
       if (this.tiles.get(key) !== record) return;
-      const { records, tile } = decodeBuildings(buffer, key);
+      const { records, tile } = decodeBuildings(buffer, key, massing);
       const origin = tile.header.origin;
-      const { geometry, ranges } = pickingGeometry(records, origin);
+      const { geometry, ranges } = pickingGeometry(records, origin, { parapet: this.facades });
       // Fixed per-face colors give depth without lights, shadow maps or shader effects.
       const positions = geometry.attributes.position, colors = new Float32Array(positions.count * 3);
       let buildingIndex = 0;
@@ -318,6 +366,9 @@ export class LiteStreamer {
       }
       const trees = this.trees && treeGroup(tile);
       if (trees) group.add(trees);
+      // Rooftop bulkheads and water tanks (same rule as the facades).
+      const kit = this.facades && roofKit(records, origin);
+      if (kit) { group.add(kit.group); record.roofKit = kit; }
       const roadPositions = [], vertices = tile.S.roadVerts;
       if (vertices && !ground) for (const road of roadsOf(tile)) for (let i = 1; i < road.len; i++) {
         const a = (road.start + i - 1) * 3, b = (road.start + i) * 3;
@@ -370,11 +421,14 @@ export function addFacadeAttributes(geometry, ranges) {
     const f = ranges[index]?.record.facade || {};
     const packed = [f.floorH || 3.2, f.winW || 1.4, f.storeH || 0].map(m => Math.max(0, Math.min(255, Math.round(m * 40))));
     const roof = positions.getY(i) === positions.getY(i + 1) && positions.getY(i + 1) === positions.getY(i + 2);
+    // A parapet stands wholly above the building's roof: marked -1 so the shader draws coping, not windows.
+    const top = ranges[index]?.record.height ?? Infinity;
+    const parapet = !roof && Math.min(positions.getY(i), positions.getY(i + 1), positions.getY(i + 2)) >= top - .01;
     const ax = positions.getX(i), az = positions.getZ(i);
     const along = [0, 1, 2].map(j => Math.hypot(positions.getX(i + j) - ax, positions.getZ(i + j) - az));
-    const length = roof ? 0 : Math.max(...along);
+    const length = roof ? 0 : parapet ? -1 : Math.max(...along);
     for (let j = 0; j < 3; j++) {
-      wall[(i + j) * 2] = roof ? 0 : along[j]; wall[(i + j) * 2 + 1] = length;
+      wall[(i + j) * 2] = roof || parapet ? 0 : along[j]; wall[(i + j) * 2 + 1] = length;
       facade.set([...packed, f.style ?? 0], (i + j) * 4);
     }
   }

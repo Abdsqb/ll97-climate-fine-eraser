@@ -59,3 +59,19 @@ assert.equal(liftFor(20), 8); assert.equal(liftFor(100), 12); assert.equal(liftF
 assert.ok(FOCUS_ORDER.veil < FOCUS_ORDER.shadow && FOCUS_ORDER.shadow < FOCUS_ORDER.building && FOCUS_ORDER.building < FOCUS_ORDER.overlay,
   'veil, then shadow, then the lifted building, then its tint and outline');
 console.log('focus: ok');
+
+// Roofs: parapets on render meshes only; rooftop kit on the highest level of buildings over ~4 storeys.
+const { pickingGeometry, parapetHeight } = await import('../../src/explorer/picking.js');
+const { rooftopItems } = await import('../../src/explorer/roofkit.js');
+const square = [[0, 0], [20, 0], [20, 20], [0, 20]];
+const block = { footprint: square, holes: [], baseY: 0, height: 30, x: 10, z: 10, footprintArea: 400, facade: { flags: 1 } };
+const plain = pickingGeometry([block]).geometry.attributes.position.count, lipped = pickingGeometry([block], [0, 0], { parapet: true }).geometry.attributes.position.count;
+assert.equal(lipped - plain, 4 * 6, 'one parapet quad per roof edge');
+assert.ok(parapetHeight(5) < parapetHeight(30) && parapetHeight(30) < parapetHeight(200));
+const kit = rooftopItems([block]);
+assert.deepEqual(kit.map(i => i.kind), ['bulkhead', 'tank'], 'a bulkhead, and a water tank where the model flags one');
+assert.ok(kit.every(i => i.y === 30), 'items stand on the roof');
+const lower = { ...block, height: 20, topHeight: 30 };
+assert.equal(rooftopItems([lower]).length, 0, 'a lower level of a stepped building carries nothing');
+assert.equal(rooftopItems([{ ...block, height: 8 }]).length, 0, 'low houses carry no bulkhead');
+console.log('roofs: ok');

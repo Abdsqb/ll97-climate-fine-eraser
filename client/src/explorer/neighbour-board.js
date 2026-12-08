@@ -74,7 +74,7 @@ export function createNeighbourBoard({ api, container }) {
     controller = new AbortController();
     const { signal } = controller;
     heading('Checking surrounding buildings…');
-    const all = [...api.picker.tiles.values()].flatMap(tile => [...tile.records.values()]);
+    const all = [...api.picker.tiles.values()].flatMap(tile => [...tile.records.values()]).filter(r => !r.primary || r.primary === r);
     loadNeighbourGrades({ selected, selectedBin: identity.bin, candidates: nearbyModelRecords(all, selected), adjacency: state.adjacency }, { signal })
       .then(outcome => { if (!signal.aborted) show(outcome); })
       .catch(() => { if (!signal.aborted) heading('Surrounding buildings could not be checked. Select the building again to retry.'); });

@@ -148,7 +148,7 @@ export function createHeatmap({ root, streamer, camera, onPick = () => {}, onSum
     tags.forEach((tag, i) => {
       const m = nearby[i];
       if (!m) { tag.hidden = true; return; }
-      v.set(m.record.x, (m.record.baseY ?? 0) + m.record.height + 4, m.record.z).project(camera);
+      v.set(m.record.x, (m.record.baseY ?? 0) + (m.record.topHeight ?? m.record.height) + 4, m.record.z).project(camera);
       const px = (v.x + 1) * innerWidth / 2, py = (1 - v.y) * innerHeight / 2;
       const visible = v.z < 1 && Math.abs(v.x) < 1 && py > 230 && py < innerHeight - 60;
       tag.hidden = !visible;

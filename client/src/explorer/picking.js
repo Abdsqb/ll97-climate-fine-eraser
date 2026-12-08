@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import earcut from 'earcut';
 
 /** One CPU-only mesh per tile. Triangles map to records; decorative meshes never participate. */
-export function pickingGeometry(records, origin = [0, 0]) {
+/** Parapet height for a roof: a low lip on houses, about a metre on apartment blocks and towers. */
+export function parapetHeight(height) { return height < 8 ? .45 : height < 40 ? .95 : 1.25; }
+// options.parapet: a low wall around every roof edge (render meshes only; the picker leaves it out).
+export function pickingGeometry(records, origin = [0, 0], options = {}) {
   const positions = [], ranges = [];
   for (const record of records) {
     const rings = [record.footprint, ...record.holes];
@@ -20,6 +23,12 @@ export function pickingGeometry(records, origin = [0, 0]) {
         const ax = a[0] - origin[0], az = a[1] - origin[1], bx = b[0] - origin[0], bz = b[1] - origin[1];
         positions.push(ax, bottom, az, bx, bottom, bz, bx, top, bz, ax, bottom, az, bx, top, bz, ax, top, az);
       }
+    }
+    const lip = options.parapet ? parapetHeight(record.height) : 0;
+    if (lip) for (const ring of rings) for (let i = 0; i < ring.length; i++) {
+      const a = ring[i], b = ring[(i + 1) % ring.length], up = top + lip;
+      const ax = a[0] - origin[0], az = a[1] - origin[1], bx = b[0] - origin[0], bz = b[1] - origin[1];
+      positions.push(ax, top, az, bx, top, bz, bx, up, bz, ax, top, az, bx, up, bz, ax, up, az);
     }
     ranges.push({ end: positions.length / 9, record });
   }
@@ -59,7 +68,8 @@ export class BuildingPicker {
     if (!hit) return null;
     return hit.object.userData.ranges.find(r => hit.faceIndex < r.end)?.record || null;
   }
-  get count() { return [...this.tiles.values()].reduce((sum, t) => sum + t.records.size, 0); }
+  // Buildings, not roof levels: a measured building's extra levels (record.primary elsewhere) count once.
+  get count() { return [...this.tiles.values()].reduce((sum, t) => sum + [...t.records.values()].filter(r => !r.primary || r.primary === r).length, 0); }
   dispose() {
     for (const key of this.tiles.keys()) this.removeTile(key);
     this.material.dispose();
